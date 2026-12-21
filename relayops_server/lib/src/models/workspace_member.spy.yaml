@@ -1,0 +1,20 @@
+class: WorkspaceMember
+table: workspace_member
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  authUserId: UuidValue
+  displayName: String
+  role: MemberRole
+  availability: Availability, default=offline
+  skills: List<String>
+  zone: String?
+  activeTaskCount: int, default=0
+  joinedAt: DateTime, default=now
+indexes:
+  workspace_member_user_idx:
+    fields: workspaceId, authUserId
+    unique: true
+  workspace_member_auth_user_idx:
+    fields: authUserId
+  workspace_member_ws_id_idx:
+    fields: workspaceId, id

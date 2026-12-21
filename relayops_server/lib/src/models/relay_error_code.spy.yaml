@@ -1,0 +1,8 @@
+enum: RelayErrorCode
+serialized: byName
+values:
+  - notFound
+  - forbidden
+  - invalidInput
+  - rateLimited
+  - conflict

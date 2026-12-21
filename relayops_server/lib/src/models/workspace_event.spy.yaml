@@ -1,0 +1,12 @@
+### A hint that something changed. The database stays the source of truth.
+class: WorkspaceEvent
+fields:
+  eventType: String
+  workspaceId: int
+  incidentId: int?
+  taskId: int?
+  status: IncidentStatus?
+  ### Who reported the incident, and who the event is about.
+  reporterMemberId: int?
+  memberId: int?
+  createdAt: DateTime, default=now

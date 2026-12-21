@@ -1,0 +1,61 @@
+{
+  "__className__": "serverpod.DatabaseMigration",
+  "actions": [
+    {
+      "__className__": "serverpod.DatabaseMigrationAction",
+      "type": "deleteTable",
+      "deleteTable": "ai_triage_log"
+    },
+    {
+      "__className__": "serverpod.DatabaseMigrationAction",
+      "type": "alterTable",
+      "alterTable": {
+        "__className__": "serverpod.TableMigration",
+        "name": "incident",
+        "schema": "public",
+        "addColumns": [],
+        "deleteColumns": [
+          "triageConfidence"
+        ],
+        "modifyColumns": [],
+        "addIndexes": [],
+        "deleteIndexes": [],
+        "addForeignKeys": [],
+        "deleteForeignKeys": [],
+        "warnings": [
+          {
+            "__className__": "serverpod.DatabaseMigrationWarning",
+            "type": "columnDropped",
+            "message": "Column \"triageConfidence\" of table \"incident\" will be dropped.",
+            "table": "incident",
+            "columns": [
+              "triageConfidence"
+            ],
+            "destrucive": true
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "__className__": "serverpod.DatabaseMigrationWarning",
+      "type": "tableDropped",
+      "message": "Table \"ai_triage_log\" will be dropped.",
+      "table": "ai_triage_log",
+      "columns": [],
+      "destrucive": true
+    },
+    {
+      "__className__": "serverpod.DatabaseMigrationWarning",
+      "type": "columnDropped",
+      "message": "Column \"triageConfidence\" of table \"incident\" will be dropped.",
+      "table": "incident",
+      "columns": [
+        "triageConfidence"
+      ],
+      "destrucive": true
+    }
+  ],
+  "migrationApiVersion": 1
+}

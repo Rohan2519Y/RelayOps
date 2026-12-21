@@ -1,0 +1,5 @@
+### A stored key and the label shown for it.
+class: Option
+fields:
+  key: String
+  label: String

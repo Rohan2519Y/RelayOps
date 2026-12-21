@@ -1,0 +1,5 @@
+### Where to upload one photo, and the name to confirm it with.
+class: PhotoUpload
+fields:
+  path: String
+  description: String

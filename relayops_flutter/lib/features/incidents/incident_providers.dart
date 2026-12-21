@@ -1,0 +1,128 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:relayops_client/relayops_client.dart';
+
+import '../../core/cache.dart';
+import '../../client.dart';
+import '../workspace/workspace_providers.dart';
+
+typedef IncidentPage = ({List<Incident> items, bool hasMore});
+
+/// Which incidents to list. The filters are for the admin dashboard.
+typedef IncidentQuery = ({
+  int workspaceId,
+  IncidentStatus? status,
+  Priority? priority,
+  String? zone,
+  String? category,
+  bool attention,
+  String search,
+  bool oldest,
+});
+
+IncidentQuery allIncidents(int workspaceId) => (
+  workspaceId: workspaceId,
+  status: null,
+  priority: null,
+  zone: null,
+  category: null,
+  attention: false,
+  search: '',
+  oldest: false,
+);
+
+const _pageSize = 20;
+const _maxPageSize = 50;
+
+/// The newest incidents the signed-in member may see, a page at a time.
+final incidentListProvider = AsyncNotifierProvider.autoDispose
+    .family<IncidentListNotifier, IncidentPage, IncidentQuery>(
+      IncidentListNotifier.new,
+    );
+
+class IncidentListNotifier extends AsyncNotifier<IncidentPage> {
+  IncidentListNotifier(this.query);
+
+  final IncidentQuery query;
+  var _loadingMore = false;
+
+  Future<IncidentPage> _fetch({int? beforeId, int limit = _pageSize}) async {
+    final items = await client.incident.listIncidents(
+      query.workspaceId,
+      beforeId: beforeId,
+      limit: limit,
+      status: query.status,
+      priority: query.priority,
+      zoneName: query.zone,
+      categoryKey: query.category,
+      needsAttention: query.attention ? true : null,
+      search: query.search.isEmpty ? null : query.search,
+      oldestFirst: query.oldest ? true : null,
+    );
+    return (items: items, hasMore: items.length == limit);
+  }
+
+  @override
+  Future<IncidentPage> build() {
+    ref.watch(authUserIdProvider);
+    // A live refresh keeps as many rows as are already on screen.
+    final shown = state.value?.items.length ?? 0;
+    return ref.cached(
+      _fetch(limit: min(max(shown, _pageSize), _maxPageSize)),
+    );
+  }
+
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || _loadingMore) return;
+    _loadingMore = true;
+    try {
+      final next = await _fetch(beforeId: current.items.last.id);
+      if (!ref.mounted) return;
+      state = AsyncData((
+        items: [...current.items, ...next.items],
+        hasMore: next.hasMore,
+      ));
+    } finally {
+      _loadingMore = false;
+    }
+  }
+}
+
+typedef IncidentKey = ({int workspaceId, int incidentId});
+
+final incidentProvider = FutureProvider.autoDispose
+    .family<IncidentDetail, IncidentKey>((ref, key) {
+      ref.watch(authUserIdProvider);
+      return ref.cached(
+        client.incident.getIncident(key.workspaceId, key.incidentId),
+      );
+    });
+
+typedef PhotoKey = ({int workspaceId, int incidentId, int index, bool proof});
+
+/// Photo bytes come through a checked endpoint, never from a public address.
+final photoProvider = FutureProvider.autoDispose.family<Uint8List, PhotoKey>((
+  ref,
+  key,
+) async {
+  ref.watch(authUserIdProvider);
+  final data = await ref.cached(
+    (key.proof ? client.upload.getProofPhoto : client.upload.getPhoto)(
+      key.workspaceId,
+      key.incidentId,
+      key.index,
+    ),
+  );
+  return Uint8List.sublistView(data);
+});
+
+final zonesProvider = FutureProvider.autoDispose.family<List<String>, int>((
+  ref,
+  workspaceId,
+) {
+  ref.watch(authUserIdProvider);
+  return ref.cached(client.incident.listZones(workspaceId));
+});

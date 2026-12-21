@@ -1,0 +1,6 @@
+### Incidents reported and resolved on one day (UTC).
+class: DayCount
+fields:
+  day: DateTime
+  reported: int
+  resolved: int

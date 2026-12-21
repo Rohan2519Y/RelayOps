@@ -1,0 +1,9 @@
+class: DashboardSummary
+fields:
+  open: int
+  critical: int
+  needsAssignment: int
+  toVerify: int
+  ### Null until there is something to average.
+  averageAssignSeconds: int?
+  averageResolveSeconds: int?

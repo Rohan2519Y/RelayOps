@@ -1,0 +1,63 @@
+emailIdp:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+admin:
+  - dashboardSummary:
+  - isDemoWorkspace:
+  - resetDemo:
+  - workspaceMetadata:
+  - listCandidates:
+  - assignManually:
+  - verifyResolution:
+  - reopenIncident:
+  - analytics:
+  - rejectResolution:
+  - updateTriage:
+  - unmergeDuplicate:
+authCheck:
+  - isEmailRegistered:
+incident:
+  - listZones:
+  - createIncident:
+  - listIncidents:
+  - getIncident:
+  - addComment:
+  - cancelIncident:
+member:
+  - myProfile:
+  - setMyName:
+  - setMyAvailability:
+  - setMyZone:
+  - listMembers:
+  - updateMemberRole:
+  - updateMemberSkills:
+  - updateMemberZone:
+task:
+  - myTasks:
+  - acceptTask:
+  - declineTask:
+  - startTask:
+  - resolveTask:
+upload:
+  - getUploadDescription:
+  - verifyUpload:
+  - getPhoto:
+  - getProofUploadDescription:
+  - verifyProofUpload:
+  - getProofPhoto:
+workspace:
+  - createWorkspace:
+  - joinWorkspace:
+  - listMyWorkspaces:
+  - getWorkspace:
+  - regenerateInviteCode:
+workspaceStream:
+  - watchWorkspace:

@@ -1,0 +1,13 @@
+class: Category
+table: category
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  key: String
+  label: String
+  defaultPriority: Priority
+  defaultSkills: List<String>
+  isActive: bool, default=true
+indexes:
+  category_key_idx:
+    fields: workspaceId, key
+    unique: true

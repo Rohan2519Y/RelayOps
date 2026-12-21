@@ -1,0 +1,26 @@
+### One incident with its history, and what the caller may do with it.
+class: IncidentDetail
+fields:
+  incident: Incident
+  reporterName: String
+  assigneeName: String?
+  timeline: List<TimelineEntry>
+  ### The current or latest task. Set only for admins and its assignee.
+  task: Task?
+  ### The caller is the assignee of [task].
+  isAssignee: bool
+  ### Status of the report this one was merged into.
+  originalStatus: IncidentStatus?
+  ### Proof photos attached to the latest task that has any.
+  proofCount: int
+  resolutionNote: String?
+  canCancel: bool
+  canAddPhoto: bool
+  ### Admin actions.
+  canAssign: bool
+  canReview: bool
+  canEditTriage: bool
+  canUnmerge: bool
+  canReopen: bool
+  ### Anyone who can see the incident may comment.
+  canComment: bool

@@ -1,0 +1,18 @@
+### Append-only. Rows are never updated or deleted.
+class: TimelineEvent
+table: timeline_event
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  incidentId: int, relation(parent=incident, onDelete=Cascade)
+  ### Null means the system.
+  actorMemberId: int?, relation(parent=workspace_member)
+  actorType: ActorType
+  fromStatus: IncidentStatus?
+  toStatus: IncidentStatus?
+  eventType: String
+  message: String
+  metadata: String?
+  createdAt: DateTime, default=now
+indexes:
+  timeline_incident_idx:
+    fields: workspaceId, incidentId, createdAt

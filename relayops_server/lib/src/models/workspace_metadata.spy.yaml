@@ -1,0 +1,6 @@
+### What the pickers offer.
+class: WorkspaceMetadata
+fields:
+  categories: List<Option>
+  zones: List<String>
+  skills: List<Option>

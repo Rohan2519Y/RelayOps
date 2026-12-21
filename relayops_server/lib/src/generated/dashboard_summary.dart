@@ -1,0 +1,150 @@
+/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */
+/*   To generate run: "serverpod generate"    */
+
+// ignore_for_file: implementation_imports
+// ignore_for_file: library_private_types_in_public_api
+// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: public_member_api_docs
+// ignore_for_file: type_literal_in_constant_pattern
+// ignore_for_file: use_super_parameters
+// ignore_for_file: invalid_use_of_internal_member
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:serverpod/serverpod.dart' as _is;
+
+abstract class DashboardSummary
+    implements _is.SerializableModel, _is.ProtocolSerialization {
+  DashboardSummary._({
+    required this.open,
+    required this.critical,
+    required this.needsAssignment,
+    required this.toVerify,
+    this.averageAssignSeconds,
+    this.averageResolveSeconds,
+  });
+
+  factory DashboardSummary({
+    required int open,
+    required int critical,
+    required int needsAssignment,
+    required int toVerify,
+    int? averageAssignSeconds,
+    int? averageResolveSeconds,
+  }) = _DashboardSummaryImpl;
+
+  factory DashboardSummary.fromJson(Map<String, dynamic> jsonSerialization) {
+    return DashboardSummary(
+      open: jsonSerialization['open'] as int,
+      critical: jsonSerialization['critical'] as int,
+      needsAssignment: jsonSerialization['needsAssignment'] as int,
+      toVerify: jsonSerialization['toVerify'] as int,
+      averageAssignSeconds: jsonSerialization['averageAssignSeconds'] as int?,
+      averageResolveSeconds: jsonSerialization['averageResolveSeconds'] as int?,
+    );
+  }
+
+  int open;
+
+  int critical;
+
+  int needsAssignment;
+
+  int toVerify;
+
+  /// Null until there is something to average.
+  int? averageAssignSeconds;
+
+  int? averageResolveSeconds;
+
+  /// Returns a shallow copy of this [DashboardSummary]
+  /// with some or all fields replaced by the given arguments.
+  @_is.useResult
+  DashboardSummary copyWith({
+    int? open,
+    int? critical,
+    int? needsAssignment,
+    int? toVerify,
+    int? averageAssignSeconds,
+    int? averageResolveSeconds,
+  });
+  @override
+  Map<String, dynamic> toJson() {
+    return {
+      '__className__': 'DashboardSummary',
+      'open': open,
+      'critical': critical,
+      'needsAssignment': needsAssignment,
+      'toVerify': toVerify,
+      if (averageAssignSeconds != null)
+        'averageAssignSeconds': averageAssignSeconds,
+      if (averageResolveSeconds != null)
+        'averageResolveSeconds': averageResolveSeconds,
+    };
+  }
+
+  @override
+  Map<String, dynamic> toJsonForProtocol() {
+    return {
+      '__className__': 'DashboardSummary',
+      'open': open,
+      'critical': critical,
+      'needsAssignment': needsAssignment,
+      'toVerify': toVerify,
+      if (averageAssignSeconds != null)
+        'averageAssignSeconds': averageAssignSeconds,
+      if (averageResolveSeconds != null)
+        'averageResolveSeconds': averageResolveSeconds,
+    };
+  }
+
+  @override
+  String toString() {
+    return _is.SerializationManager.encode(this);
+  }
+}
+
+class _Undefined {}
+
+class _DashboardSummaryImpl extends DashboardSummary {
+  _DashboardSummaryImpl({
+    required int open,
+    required int critical,
+    required int needsAssignment,
+    required int toVerify,
+    int? averageAssignSeconds,
+    int? averageResolveSeconds,
+  }) : super._(
+         open: open,
+         critical: critical,
+         needsAssignment: needsAssignment,
+         toVerify: toVerify,
+         averageAssignSeconds: averageAssignSeconds,
+         averageResolveSeconds: averageResolveSeconds,
+       );
+
+  /// Returns a shallow copy of this [DashboardSummary]
+  /// with some or all fields replaced by the given arguments.
+  @_is.useResult
+  @override
+  DashboardSummary copyWith({
+    int? open,
+    int? critical,
+    int? needsAssignment,
+    int? toVerify,
+    Object? averageAssignSeconds = _Undefined,
+    Object? averageResolveSeconds = _Undefined,
+  }) {
+    return DashboardSummary(
+      open: open ?? this.open,
+      critical: critical ?? this.critical,
+      needsAssignment: needsAssignment ?? this.needsAssignment,
+      toVerify: toVerify ?? this.toVerify,
+      averageAssignSeconds: averageAssignSeconds is int?
+          ? averageAssignSeconds
+          : this.averageAssignSeconds,
+      averageResolveSeconds: averageResolveSeconds is int?
+          ? averageResolveSeconds
+          : this.averageResolveSeconds,
+    );
+  }
+}

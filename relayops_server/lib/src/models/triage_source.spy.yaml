@@ -1,0 +1,5 @@
+enum: TriageSource
+serialized: byName
+values:
+  - rules
+  - manual

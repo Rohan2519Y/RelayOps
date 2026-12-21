@@ -1,0 +1,54 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:serverpod/serverpod.dart';
+
+/// Compresses the web app's files with gzip for browsers that accept it. The
+/// Flutter build is a few megabytes of JavaScript, so this is the biggest
+/// part of the first load.
+///
+/// Each file is compressed once and kept in memory (the build is a fixed set
+/// of files), keyed by its ETag so a new build is picked up.
+Middleware gzipMiddleware() => (Handler next) {
+  final packed = <String, Uint8List>{};
+  return (Request req) async {
+    final result = await next(req);
+    if (result is! Response || result.statusCode != 200) return result;
+    if (result.headers['content-encoding'] != null) return result;
+    final accepts = req.headers['accept-encoding']?.join(',') ?? '';
+    if (!accepts.contains('gzip') || !_compressible(req.url.path)) {
+      return result;
+    }
+
+    final etag = result.headers['etag']?.join();
+    final key = '${req.url.path}|$etag';
+    var bytes = etag == null ? null : packed[key];
+    if (bytes == null) {
+      final body = await result.body.read().fold<BytesBuilder>(
+        BytesBuilder(copy: false),
+        (all, chunk) {
+          all.add(chunk);
+          return all;
+        },
+      );
+      bytes = Uint8List.fromList(gzip.encode(body.takeBytes()));
+      if (etag != null) packed[key] = bytes;
+    }
+    return result.copyWith(
+      body: Body(bytes: bytes, bodyType: result.body.bodyType),
+      headers: result.headers.transform((headers) {
+        headers['content-encoding'] = ['gzip'];
+        headers['vary'] = ['Accept-Encoding'];
+      }),
+    );
+  };
+};
+
+const _skip = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'woff', 'woff2'};
+
+/// Images and fonts that are already compressed gain nothing.
+bool _compressible(String path) {
+  final name = path.split('/').last;
+  final dot = name.lastIndexOf('.');
+  return dot < 0 || !_skip.contains(name.substring(dot + 1).toLowerCase());
+}

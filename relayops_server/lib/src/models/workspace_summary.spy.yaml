@@ -1,0 +1,10 @@
+### A workspace as seen by the signed-in member.
+class: WorkspaceSummary
+fields:
+  workspaceId: int
+  name: String
+  templateKey: String
+  memberId: int
+  role: MemberRole
+  ### Set only when the member is an admin.
+  inviteCode: String?

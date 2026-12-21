@@ -1,0 +1,10 @@
+### A member as other people may see them.
+class: MemberInfo
+fields:
+  memberId: int
+  displayName: String
+  role: MemberRole
+  availability: Availability
+  skills: List<String>
+  zone: String?
+  activeTaskCount: int

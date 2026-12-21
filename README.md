@@ -1,0 +1,230 @@
+# RelayOps
+
+From scattered reports to coordinated real-world action.
+
+RelayOps is an operations coordination app built with **Flutter** and **Serverpod** only. Someone reports a problem, the server sorts it, picks the best responder, and the work is tracked until an admin verifies the photo proof. Every team lives in its own isolated workspace with three roles: Admin, Responder and Reporter.
+
+- Live server: https://relayops.api.serverpod.space/ (Serverpod Cloud, project `relayops`)
+- Web app: https://relayops.serverpod.space/ (the same Serverpod server serves the Flutter web build)
+- Full specification: [PROMPT.md](PROMPT.md) · Progress checklist: [workflow.md](workflow.md)
+
+## Try it in 10 seconds
+
+On the sign-in screen, tap one of the three **Try the demo** buttons. No sign-up and no email code needed.
+
+| Role      | Button                         | Email                        | What to look at                                                                                  |
+| --------- | ------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| Admin     | Admin: Priya, runs the team    | `demo-admin@example.com`     | Live counters, assign and reassign, verify or reopen, team, analytics                            |
+| Responder | Responder: Ravi, fixes issues  | `demo-responder@example.com` | Two open tasks: start one, add a proof photo, resolve the other                                  |
+| Reporter  | Reporter: Anita, reports issues | `demo-reporter@example.com`  | Her own reports, and **Report an issue** with a photo                                            |
+
+Password for all three: `Demo-RelayOps-2026!`
+
+The demo workspace, **Greenfield Campus**, has 13 people and 23 reports across 12 days: verified, resolved, in progress, accepted, two waiting for manual assignment, one cancelled and one merged duplicate. It is created by the server on its first start (see [Demo data](#demo-data)).
+
+Good flow to show: sign in as Reporter on one device and Admin on another, send a report, and watch it arrive, get sorted, and get assigned live.
+
+## What it does
+
+1. **Report** a problem with text, a zone and up to 3 photos.
+2. **Triage** on the server: category, priority, required skills and a summary, by keyword rules (no AI service involved). Life-safety words raise the priority.
+3. **Merge duplicates**: a second report in the same zone and category that uses similar words (or needs the same skills) is linked to the first instead of creating a second job.
+4. **Assign** the best available responder by skill match, zone, current load and availability. The score reason is shown on the incident.
+5. **Escalate**: if nobody accepts within 3 minutes, the task goes back to the queue and the assignment runs again; if no responder is available, the report is flagged for manual assignment.
+6. **Resolve** with a proof photo and a note, then the admin **verifies** or sends it back. Admins can also **reopen** a verified or cancelled report.
+7. **Follow live**: counters, lists and the timeline update over a WebSocket stream, limited by role.
+
+Also: search and sort, comments in the timeline, analytics for admins, a **kanban board** for admins (switch with List / Board on the dashboard), an offline banner, a wide layout with a side rail for tablets and the web.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["Flutter app (Android, web)"]
+    UI["Screens and widgets"]
+    RP["Riverpod providers and cache"]
+    GC["Generated Serverpod client"]
+    UI --> RP --> GC
+  end
+
+  subgraph Server["Serverpod server (one process)"]
+    EP["Endpoints<br/>workspace, incident, task, admin,<br/>member, upload, auth check"]
+    WS["watchWorkspace stream"]
+    SV["Services<br/>triage, duplicates, assignment,<br/>state machine, escalation"]
+    BUS["Event bus<br/>session.messages"]
+    SCH["Scheduler and sweeper"]
+    WEB["Web server<br/>Flutter web build, gzip"]
+    EP --> SV
+    SV --> BUS --> WS
+    SCH --> SV
+  end
+
+  DB[("PostgreSQL")]
+  ST[("Private file storage<br/>photos")]
+
+  GC -- "typed RPC over HTTPS" --> EP
+  GC -- "WebSocket stream" --> WS
+  SV --> DB
+  EP --> ST
+  Client -. "web build is served by" .-> WEB
+```
+
+### How one report travels
+
+```mermaid
+sequenceDiagram
+  participant R as Reporter app
+  participant S as Server
+  participant A as Admin app
+  participant W as Responder app
+  R->>S: createIncident (text, zone, photos)
+  S->>S: triage rules, duplicate check
+  S->>S: assign best responder (3 min accept deadline)
+  S-->>A: stream event: incident_created, assigned
+  S-->>W: stream event: task_assigned
+  W->>S: accept, start, resolve (proof photo, note)
+  S-->>A: stream event: resolved
+  A->>S: verify (or reopen with a reason)
+  S-->>R: stream event: verified
+```
+
+Every status change goes through one state machine (`incident_state_machine.dart`) and writes a timeline event.
+
+## Serverpod feature map
+
+| Serverpod feature                             | Where it is used                                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Endpoints and generated typed client          | 8 endpoints in `relayops_server/lib/src/endpoints/`; the app never builds a URL or parses JSON                 |
+| Models (`.spy.yaml`) and the ORM              | 31 models; tables for workspaces, members, incidents, tasks, timeline events and categories                    |
+| Migrations                                    | `relayops_server/migrations/`, applied at start with `--apply-migrations`                                      |
+| Built-in authentication (email)               | Sign-up with a code, sign-in, session persistence; the demo accounts are created through the same service      |
+| `requireLogin` and per-endpoint guards        | `WorkspaceGuard` checks membership and role before any data is read; stranger access returns "not found"      |
+| Streaming endpoints and `session.messages`    | `watchWorkspace` pushes events by workspace channel, filtered by role                                          |
+| Database transactions                         | Assignment, duplicate merging and demo seeding run in transactions, so simultaneous requests stay consistent   |
+| Private cloud storage                         | Incident and proof photos: direct upload, then served only to people who can see the incident                  |
+| Future calls                                  | Accept-deadline escalation, where the plan allows them; timers in the server where it does not                |
+| Web server and middleware                     | Serves the Flutter web build with a gzip middleware (3.7 MB to 1.1 MB)                                         |
+| Serverpod Cloud (`scloud`)                    | Deployment, logs, variables                                                                                    |
+| Testing tools (`withServerpod`)               | 69 integration tests against a real database, plus an opt-in load test                                          |
+
+## Performance choices
+
+The main priority of the project is performance and smoothness, using only Flutter and Serverpod.
+
+- **Server work stays small**: dashboard numbers are computed in one request, and the averages by one SQL query in the database; lists use keyset paging (`beforeId`), not offsets; search is a single escaped `ilike`.
+- **Realtime without polling**: one stream per open workspace; an event only invalidates the providers it affects. The app refetches after a reconnect, so a missed event cannot leave stale data.
+- **App**: cached providers, skeleton loaders, `const` widgets, sliver lists, a hand-painted analytics chart (no chart package), Latin-only Inter fonts (1.3 MB to 175 KB), page transitions kept short.
+- **Web**: WebAssembly build, gzip on the server, inline splash screen. Local Lighthouse (mobile): performance 96, accessibility 100, SEO 100, best practices 81. The best-practices warning comes from Flutter's own `Intl.v8BreakIterator` use and is not in this code.
+
+### Load test
+
+`relayops_server/test/load/load_test.dart` files reports from many reporters at the same moment, then reads the lists and the dashboard from everyone, and checks that no report is lost and every responder's task counter matches the tasks they hold. It calls the endpoint methods directly against the test database, so it covers server logic and PostgreSQL but not the network.
+
+```sh
+cd relayops_server
+docker compose up -d
+RELAYOPS_LOAD=1 dart test test/load --concurrency=1      # LOAD_REPORTERS / LOAD_RESPONDERS change the size
+```
+
+Result on a development laptop (200 reporters, 30 responders, 200 simultaneous reports; saved in `test/load/last_run.txt`):
+
+| Call                            | Calls | p50 (ms) | p95 (ms) | Max (ms) |
+| ------------------------------- | ----: | -------: | -------: | -------: |
+| createIncident (all at once)    |   200 |     1080 |     1144 |     1147 |
+| listIncidents (reporter)        |   200 |      144 |      157 |      158 |
+| listIncidents (admin, search)   |   100 |      177 |      195 |      197 |
+| dashboardSummary                |   100 |      261 |      269 |      269 |
+| getIncident                     |   100 |      316 |      321 |      321 |
+
+All 200 reports were triaged, de-duplicated and assigned in 1.15 seconds, and the counts stayed consistent. These requests all start at the same moment, so each time includes waiting in the database connection queue; one request on its own is much faster.
+
+## Project layout
+
+```
+relayops_server/    Serverpod server: endpoints, services, models, migrations, tests
+relayops_client/    Generated client (never edited by hand)
+relayops_flutter/   Flutter app (features/, widgets/, core/)
+PROMPT.md           Specification
+workflow.md         Phase checklist and progress
+```
+
+## Run locally
+
+Needs Flutter 3.44.4 or later and Docker Desktop.
+
+```sh
+cd relayops_server
+docker compose up -d
+dart run bin/main.dart --apply-migrations
+```
+
+The server starts on port 8080 (API) and 8082 (web). On first start it creates the demo workspace.
+
+In a second terminal, with an Android emulator running:
+
+```sh
+cd relayops_flutter
+flutter run --dart-define=SERVER_URL=http://10.0.2.2:8080/
+```
+
+When you sign up against the local server, the email verification code is printed in the server terminal.
+
+To also serve the web build from the server:
+
+```sh
+cd relayops_flutter
+flutter build web --wasm --base-href / --source-maps --dart-define=SERVER_URL=http://localhost:8080/ --output ../relayops_server/web/app
+# then delete relayops_server/web/app/canvaskit (the WebAssembly build loads it from a CDN)
+```
+
+Open http://localhost:8082/.
+
+## Test
+
+```sh
+cd relayops_server
+docker compose up -d
+dart test
+```
+
+App widget tests: `flutter test` in `relayops_flutter`. (They need `flutter_tester.exe`, which Windows Smart App Control can block.)
+
+## Deploy
+
+```sh
+# web build without the localhost address, so it talks to the cloud server
+cd relayops_flutter
+flutter build web --wasm --base-href / --source-maps --output ../relayops_server/web/app
+# delete relayops_server/web/app/canvaskit
+
+cd ../relayops_server
+scloud deploy
+```
+
+Release builds of the app use the cloud server; debug builds use a local one (`SERVER_URL` overrides both).
+
+## Demo data
+
+`relayops_server/lib/src/seed/demo_seed.dart` creates the demo workspace in one transaction when the server starts. It does nothing if the demo admin already exists, and a failure is logged without stopping the server. Set the environment variable `RELAYOPS_DEMO=off` to disable it.
+
+The demo passwords are public by design so judges can try the app. Anything created in the demo workspace is visible to everyone who uses it, so the demo admin has **Profile > Reset demo data**: it re-creates the scripted reports and gives the scripted people their roles, skills and availability back. The button only appears in the demo workspace, and the server refuses a reset anywhere else.
+
+## Known limits (deliberate trade-offs for this version)
+
+- **One server instance.** The live event bus (`session.messages`) and the escalation sweeper run inside the process. That is correct for one instance and is the simplest design that works; it is not yet built for several instances.
+- **Events are not durable.** A client that misses an event refetches on reconnect. If the server restarts while a task waits for acceptance, the sweeper (runs every minute) escalates it when the server is back.
+- **Escalation timers on the Starter plan.** Future calls are not available there, so timers inside the server do the job. The server also sleeps when idle, so the first request after a quiet period can take about 16 seconds.
+- **Rate limits are in memory** and per instance.
+- **Rule-based triage.** Keywords, not machine learning. It is predictable and testable, and it handles the vocabulary of the built-in templates only.
+- **Sign-up reveals whether an email is registered**, so the app can say "already registered" instead of silently sending a code. The check is rate limited.
+- **Demo accounts are public.**
+
+## Next steps and scale plan
+
+1. Shared pub/sub (for example Redis) behind the event bus so several server instances can push to each other's clients.
+2. Durable scheduling for escalation (future calls on a paid plan) instead of in-process timers.
+3. Shared rate limiting across instances.
+4. Shape the SQL for large workspaces: the dashboard averages already run in the database; next, push the visibility rules and the analytics counts into queries instead of reading rows.
+5. Queue assignments per workspace so a burst of reports cannot race for the same responder.
+6. Observability: structured logs and metrics, and a load test over the network (the current one calls the endpoints in-process).
+7. More workspace templates, push notifications, and drag and drop on the board.

@@ -1,0 +1,9 @@
+
+Load run: 200 reporters, 30 responders, 200 reports
+All reports created in 1148 ms
+call                              count     p50     p95     max (ms)
+createIncident                      200    1080    1144    1147
+listIncidents (reporter)            200     144     157     158
+listIncidents (admin, search)       100     177     195     197
+dashboardSummary                    100     261     269     269
+getIncident                         100     316     321     321

@@ -1,0 +1,58 @@
+import 'package:serverpod/serverpod.dart';
+
+import '../generated/protocol.dart';
+
+/// Collects the events of one transaction. They are sent only after it commits.
+typedef Events = List<WorkspaceEvent>;
+
+/// Publishes changes to the people watching a workspace.
+///
+/// Delivery is within one server instance. A missed event corrupts nothing,
+/// because clients re-read the database when they reconnect.
+class EventBus {
+  static String channel(int workspaceId) => 'ws:$workspaceId';
+
+  static Future<void> publish(Session session, WorkspaceEvent event) async {
+    try {
+      await session.messages.postMessage(channel(event.workspaceId), event);
+    } catch (error, stackTrace) {
+      session.log(
+        'Event ${event.eventType} was not sent',
+        level: LogLevel.warning,
+        exception: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Runs [work] in a transaction, then publishes the events it added.
+  static Future<T> transaction<T>(
+    Session session,
+    Future<T> Function(Transaction transaction, Events events) work,
+  ) async {
+    final events = <WorkspaceEvent>[];
+    final result = await session.db.transaction((transaction) {
+      events.clear();
+      return work(transaction, events);
+    });
+    for (final event in events) {
+      await publish(session, event);
+    }
+    return result;
+  }
+
+  static WorkspaceEvent about(
+    String eventType,
+    Incident incident, {
+    int? taskId,
+    int? memberId,
+  }) => WorkspaceEvent(
+    eventType: eventType,
+    workspaceId: incident.workspaceId,
+    incidentId: incident.id,
+    taskId: taskId,
+    status: incident.status,
+    reporterMemberId: incident.reporterMemberId,
+    memberId: memberId ?? incident.assignedMemberId,
+  );
+}

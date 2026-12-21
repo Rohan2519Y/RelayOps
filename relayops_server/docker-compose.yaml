@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: relayops
+      POSTGRES_PASSWORD: "szjkSYbUn4qdBe1WQwdf8EH3LT9gs7x0"
+    volumes:
+      - relayops_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: relayops_test
+      POSTGRES_PASSWORD: "kw3aOgy8htidUqE563_sOGdkYLHfUa88"
+    volumes:
+      - relayops_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  relayops_data:
+  relayops_test_data:

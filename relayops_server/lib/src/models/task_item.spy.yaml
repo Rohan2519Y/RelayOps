@@ -1,0 +1,5 @@
+### A task together with the incident it is for.
+class: TaskItem
+fields:
+  task: Task
+  incident: Incident

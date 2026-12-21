@@ -1,0 +1,39 @@
+class: Incident
+table: incident
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  reporterMemberId: int, relation(parent=workspace_member)
+  title: String
+  description: String
+  rawText: String
+  categoryKey: String?
+  priority: Priority, default=medium
+  summary: String?
+  requiredSkills: List<String>
+  zoneName: String?
+  status: IncidentStatus, default=reported
+  duplicateOfId: int?
+  duplicateCount: int, default=0
+  triageSource: TriageSource?
+  photoUrls: List<String>
+  assignedMemberId: int?, relation(parent=workspace_member)
+  ### Set when no responder can be assigned automatically.
+  needsManualAssignment: bool, default=false
+  ### Times the sweeper has retried triage or assignment.
+  sweeperRetryCount: int, default=0
+  createdAt: DateTime, default=now
+  updatedAt: DateTime, default=now
+  resolvedAt: DateTime?
+  verifiedAt: DateTime?
+indexes:
+  incident_status_idx:
+    fields: workspaceId, status
+  incident_duplicate_idx:
+    fields: workspaceId, zoneName, categoryKey, createdAt
+  incident_ws_id_idx:
+    fields: workspaceId, id
+  incident_reporter_idx:
+    fields: workspaceId, reporterMemberId, id
+  ### For the sweeper, which looks across workspaces.
+  incident_sweep_idx:
+    fields: status, createdAt

@@ -1,0 +1,13 @@
+### The last days of activity in a workspace, for the admin analytics screen.
+class: AnalyticsSummary
+fields:
+  ### Oldest day first, one entry per day including quiet ones.
+  days: List<DayCount>
+  ### Category keys, most reported first.
+  categories: List<NamedCount>
+  ### Responder names, most resolved first.
+  responders: List<NamedCount>
+  reported: int
+  resolved: int
+  ### Null until there is something to average.
+  averageResolveSeconds: int?

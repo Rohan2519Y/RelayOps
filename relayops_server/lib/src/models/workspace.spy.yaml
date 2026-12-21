@@ -1,0 +1,15 @@
+### Server only: the invite code must reach admins and nobody else.
+### Clients receive a WorkspaceSummary instead.
+class: Workspace
+serverOnly: true
+table: workspace
+fields:
+  name: String
+  inviteCode: String
+  templateKey: String
+  createdByUserId: UuidValue
+  createdAt: DateTime, default=now
+indexes:
+  workspace_invite_code_idx:
+    fields: inviteCode
+    unique: true

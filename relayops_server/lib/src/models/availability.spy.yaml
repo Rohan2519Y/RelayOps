@@ -1,0 +1,6 @@
+enum: Availability
+serialized: byName
+values:
+  - available
+  - busy
+  - offline

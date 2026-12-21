@@ -1,0 +1,5 @@
+### A user-facing error. The message is safe to show in the app.
+exception: RelayException
+fields:
+  code: RelayErrorCode
+  message: String

@@ -1,0 +1,25 @@
+class: Task
+table: task
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  incidentId: int, relation(parent=incident, onDelete=Cascade)
+  assigneeMemberId: int, relation(parent=workspace_member)
+  ### Null means the task was assigned automatically.
+  assignedByMemberId: int?, relation(parent=workspace_member)
+  assignmentScore: double
+  status: TaskStatus, default=pending
+  assignedAt: DateTime, default=now
+  acceptedAt: DateTime?
+  startedAt: DateTime?
+  completedAt: DateTime?
+  acceptDeadline: DateTime
+  proofPhotoUrls: List<String>
+  resolutionNote: String?
+  attempt: int, default=1
+indexes:
+  task_assignee_idx:
+    fields: workspaceId, assigneeMemberId, status
+  task_incident_idx:
+    fields: workspaceId, incidentId
+  task_ws_id_idx:
+    fields: workspaceId, id

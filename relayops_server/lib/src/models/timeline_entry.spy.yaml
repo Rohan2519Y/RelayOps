@@ -1,0 +1,8 @@
+### A timeline event as shown to people.
+class: TimelineEntry
+fields:
+  eventType: String
+  message: String
+  ### Null means the system.
+  actorName: String?
+  createdAt: DateTime

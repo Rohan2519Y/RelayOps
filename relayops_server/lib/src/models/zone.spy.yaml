@@ -1,0 +1,10 @@
+class: Zone
+table: zone
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  name: String
+  isActive: bool, default=true
+indexes:
+  zone_name_idx:
+    fields: workspaceId, name
+    unique: true

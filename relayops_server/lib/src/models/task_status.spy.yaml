@@ -1,0 +1,10 @@
+enum: TaskStatus
+serialized: byName
+values:
+  - pending
+  - accepted
+  - declined
+  - timedOut
+  - inProgress
+  - completed
+  - reassigned

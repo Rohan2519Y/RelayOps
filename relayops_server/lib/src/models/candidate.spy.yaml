@@ -1,0 +1,7 @@
+### A responder ranked for one incident.
+class: Candidate
+fields:
+  member: MemberInfo
+  score: double
+  skillMatch: double
+  reason: String

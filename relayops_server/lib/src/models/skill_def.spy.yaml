@@ -1,0 +1,10 @@
+class: SkillDef
+table: skill_def
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  key: String
+  label: String
+indexes:
+  skill_def_key_idx:
+    fields: workspaceId, key
+    unique: true

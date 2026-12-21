@@ -1,0 +1,5 @@
+### A label with a count, for the analytics lists.
+class: NamedCount
+fields:
+  name: String
+  count: int
