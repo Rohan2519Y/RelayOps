@@ -1,6 +1,9 @@
+import 'dart:async';
+
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:relayops_client/relayops_client.dart';
 
@@ -132,28 +135,105 @@ class _Detail extends ConsumerStatefulWidget {
 class _DetailState extends ConsumerState<_Detail> {
   var _busy = false;
 
-  /// Runs a change, then reloads the incident and the list behind it.
+  /// What the screen shows right after a tap, before the server has answered.
+  /// It is dropped once the real incident has moved on, or if the call fails.
+  IncidentDetail Function(IncidentDetail)? _patch;
+  IncidentStatus? _from;
+
+  /// Comments just sent, shown at once until the real timeline has them.
+  final _comments = <TimelineEntry>[];
+  var _timelineBase = 0;
+
+  IncidentDetail get _detail {
+    var detail = widget.detail;
+    if (_patch != null) detail = _patch!(detail);
+    if (_comments.isNotEmpty) {
+      detail = detail.copyWith(timeline: [...detail.timeline, ..._comments]);
+    }
+    return detail;
+  }
+
+  @override
+  void didUpdateWidget(_Detail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_patch != null && widget.detail.incident.status != _from) {
+      _patch = null;
+      _from = null;
+    }
+    if (_comments.isNotEmpty && widget.detail.timeline.length > _timelineBase) {
+      _comments.clear();
+    }
+  }
+
+  /// Runs a change. With a [patch] the screen shows the result at once and the
+  /// server is told in the background; without one the button waits for the
+  /// server. Either way the screens behind reload without anyone waiting.
   Future<void> _change(
     Future<void> Function() action, {
+    IncidentDetail Function(IncidentDetail)? patch,
     String? failure,
   }) async {
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (error) {
-      if (mounted) showMessage(context, failure ?? errorMessage(error));
+    final container = ProviderScope.containerOf(context, listen: false);
+    final key = widget.incidentKey;
+    if (patch != null) {
+      setState(() {
+        _from = widget.detail.incident.status;
+        _patch = patch;
+      });
+      HapticFeedback.mediumImpact();
+    } else {
+      setState(() => _busy = true);
     }
-    if (!mounted) return;
-    ref.invalidate(incidentListProvider);
-    ref.invalidate(dashboardProvider(widget.incidentKey.workspaceId));
-    try {
-      ref.invalidate(incidentProvider(widget.incidentKey));
-      await ref.read(incidentProvider(widget.incidentKey).future);
-    } catch (_) {
-      // The screen keeps what it had; pull to refresh tries again.
+    Future<void> run() async {
+      try {
+        await action();
+      } catch (error) {
+        if (mounted) {
+          setState(() {
+            _patch = null;
+            _from = null;
+          });
+          showMessage(context, failure ?? errorMessage(error));
+        }
+      }
+      container
+        ..invalidate(incidentListProvider)
+        ..invalidate(dashboardProvider(key.workspaceId))
+        ..invalidate(incidentProvider(key));
+      if (mounted) setState(() => _busy = false);
     }
-    if (mounted) setState(() => _busy = false);
+
+    if (patch != null) {
+      unawaited(run());
+    } else {
+      await run();
+    }
   }
+
+  /// The detail as it will be once [status] is reached.
+  static IncidentDetail Function(IncidentDetail) _became(
+    IncidentStatus status,
+    String type,
+    String message, {
+    bool canReopen = false,
+  }) =>
+      (detail) => detail.copyWith(
+        incident: detail.incident.copyWith(status: status),
+        canReview: false,
+        canCancel: false,
+        canAssign: false,
+        canEditTriage: false,
+        canAddPhoto: false,
+        canReopen: canReopen,
+        timeline: [
+          ...detail.timeline,
+          TimelineEntry(
+            eventType: type,
+            message: message,
+            createdAt: DateTime.now(),
+          ),
+        ],
+      );
 
   Future<void> _addPhotos() async {
     final picked = await pickPhotos(
@@ -162,11 +242,13 @@ class _DetailState extends ConsumerState<_Detail> {
     );
     if (picked.isEmpty || !mounted) return;
     final key = widget.incidentKey;
-    await _change(() async {
-      for (final photo in picked) {
-        await uploadPhoto(key.workspaceId, key.incidentId, photo);
-      }
-    }, failure: Strings.photoRejected);
+    await _change(
+      () => Future.wait([
+        for (final photo in picked)
+          uploadPhoto(key.workspaceId, key.incidentId, photo),
+      ]),
+      failure: Strings.photoRejected,
+    );
   }
 
   Future<void> _cancel() async {
@@ -191,6 +273,16 @@ class _DetailState extends ConsumerState<_Detail> {
     final key = widget.incidentKey;
     await _change(
       () => client.incident.cancelIncident(key.workspaceId, key.incidentId),
+      patch: _became(
+        IncidentStatus.cancelled,
+        'cancelled',
+        'Cancelled',
+        canReopen:
+            widget.detail.canAssign ||
+            widget.detail.canReview ||
+            widget.detail.canEditTriage ||
+            widget.detail.canReopen,
+      ),
     );
   }
 
@@ -209,24 +301,43 @@ class _DetailState extends ConsumerState<_Detail> {
         key.incidentId,
         reason,
       ),
+      patch: _became(
+        IncidentStatus.triaged,
+        'reopened',
+        'Reopened: $reason',
+      ),
     );
   }
 
+  /// Shows the comment in the timeline at once, then sends it. If the server
+  /// refuses, it disappears again and the error is rethrown so the box can put
+  /// the text back.
   Future<void> _comment(String text) async {
     final key = widget.incidentKey;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final entry = TimelineEntry(
+      eventType: 'comment',
+      message: text,
+      actorName: ref
+          .read(myProfileProvider(key.workspaceId))
+          .value
+          ?.displayName,
+      createdAt: DateTime.now(),
+    );
+    setState(() {
+      _timelineBase = widget.detail.timeline.length;
+      _comments.add(entry);
+    });
     try {
       await client.incident.addComment(key.workspaceId, key.incidentId, text);
     } catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) {
+        setState(() => _comments.remove(entry));
+        showMessage(context, errorMessage(error));
+      }
       rethrow;
     }
-    if (!mounted) return;
-    ref.invalidate(incidentProvider(key));
-    try {
-      await ref.read(incidentProvider(key).future);
-    } catch (_) {
-      // The live update brings it in.
-    }
+    container.invalidate(incidentProvider(key));
   }
 
   Future<void> _assign() async {
@@ -302,7 +413,7 @@ class _DetailState extends ConsumerState<_Detail> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final detail = widget.detail;
+    final detail = _detail;
     final incident = detail.incident;
     final key = widget.incidentKey;
     return ListView(
@@ -440,6 +551,12 @@ class _DetailState extends ConsumerState<_Detail> {
                           () => client.admin.verifyResolution(
                             key.workspaceId,
                             key.incidentId,
+                          ),
+                          patch: _became(
+                            IncidentStatus.verified,
+                            'verified',
+                            'Resolution verified',
+                            canReopen: true,
                           ),
                         ),
                 ),
@@ -713,25 +830,21 @@ class _CommentBox extends StatefulWidget {
 
 class _CommentBoxState extends State<_CommentBox> {
   final _controller = TextEditingController();
-  var _sending = false;
-
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
+  /// The text leaves the box at once. If sending fails it comes back.
+  void _send() {
     final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
-    setState(() => _sending = true);
-    try {
-      await widget.onSend(text);
-      _controller.clear();
-    } catch (_) {
-      // The parent already showed why; the text stays for another try.
-    }
-    if (mounted) setState(() => _sending = false);
+    if (text.isEmpty) return;
+    _controller.clear();
+    HapticFeedback.selectionClick();
+    widget.onSend(text).catchError((Object _) {
+      if (mounted && _controller.text.isEmpty) _controller.text = text;
+    });
   }
 
   @override
@@ -758,13 +871,8 @@ class _CommentBoxState extends State<_CommentBox> {
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: IconButton.filled(
           tooltip: Strings.sendComment,
-          onPressed: _sending ? null : _send,
-          icon: _sending
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.send),
+          onPressed: _send,
+          icon: const Icon(Icons.send),
         ),
       ),
     ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -89,14 +91,32 @@ class _TasksTabState extends ConsumerState<TasksTab> {
   }
 }
 
-class _TaskCard extends StatelessWidget {
+class _TaskCard extends StatefulWidget {
   const _TaskCard(this.item);
 
   final TaskItem item;
 
   @override
+  State<_TaskCard> createState() => _TaskCardState();
+}
+
+class _TaskCardState extends State<_TaskCard> {
+  /// The report status the pill shows right after a tap, before the server
+  /// has answered.
+  IncidentStatus? _shown;
+
+  @override
+  void didUpdateWidget(_TaskCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.item.incident.status != oldWidget.item.incident.status) {
+      _shown = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final item = widget.item;
     final incident = item.incident;
     return AppCard(
       selected: item.task.status == TaskStatus.pending,
@@ -118,7 +138,7 @@ class _TaskCard extends StatelessWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              StatusPill(incident.status),
+              StatusPill(_shown ?? incident.status),
               PriorityPill(incident.priority),
               if (incident.zoneName case final zone?)
                 Pill(
@@ -128,7 +148,17 @@ class _TaskCard extends StatelessWidget {
                 ),
             ],
           ),
-          TaskControls(item.task),
+          TaskControls(
+            item.task,
+            onExpected: (next) => setState(() {
+              _shown = switch (next) {
+                TaskStatus.accepted => IncidentStatus.accepted,
+                TaskStatus.inProgress => IncidentStatus.inProgress,
+                TaskStatus.completed => IncidentStatus.resolved,
+                _ => null,
+              };
+            }),
+          ),
         ],
       ),
     );
@@ -146,35 +176,35 @@ class _Availability extends ConsumerStatefulWidget {
 }
 
 class _AvailabilityState extends ConsumerState<_Availability> {
-  var _busy = false;
-
   /// The choice just tapped, shown before the server has confirmed it.
   Availability? _chosen;
 
-  Future<void> _save(Future<Object?> Function() action) async {
-    setState(() => _busy = true);
-    try {
-      await action();
-    } catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
-    }
-    if (!mounted) return;
-    try {
-      ref.invalidate(myProfileProvider(widget.workspaceId));
-      await ref.read(myProfileProvider(widget.workspaceId).future);
-    } catch (_) {
-      // The card keeps what it had; pull to refresh tries again.
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _chosen = null;
-    });
+  /// Tells the server in the background. The control already shows the choice,
+  /// and a failure puts the old one back with the reason.
+  void _save(Future<Object?> Function() action) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final id = widget.workspaceId;
+    unawaited(() async {
+      try {
+        await action();
+      } catch (error) {
+        if (mounted) {
+          setState(() => _chosen = null);
+          showMessage(context, errorMessage(error));
+        }
+      }
+      container.invalidate(myProfileProvider(id));
+    }());
   }
 
   @override
   Widget build(BuildContext context) {
     final id = widget.workspaceId;
+    ref.listen(myProfileProvider(id), (_, next) {
+      if (_chosen != null && next.value?.availability == _chosen) {
+        setState(() => _chosen = null);
+      }
+    });
     final me = ref.watch(myProfileProvider(id)).value;
     final zones = ref.watch(zonesProvider(id)).value;
     if (me == null || zones == null) {
@@ -199,14 +229,10 @@ class _AvailabilityState extends ConsumerState<_Availability> {
             ],
             selected: {_chosen ?? me.availability},
             showSelectedIcon: false,
-            onSelectionChanged: _busy
-                ? null
-                : (value) {
-                    _chosen = value.single;
-                    _save(
-                      () => client.member.setMyAvailability(id, value.single),
-                    );
-                  },
+            onSelectionChanged: (value) {
+              setState(() => _chosen = value.single);
+              _save(() => client.member.setMyAvailability(id, value.single));
+            },
           ),
           DropdownButtonFormField<String?>(
             key: ValueKey(me.zone),
@@ -218,11 +244,9 @@ class _AvailabilityState extends ConsumerState<_Availability> {
               for (final zone in zones)
                 DropdownMenuItem(value: zone, child: Text(zone)),
             ],
-            onChanged: _busy
-                ? null
-                : (value) => _save(() => client.member.setMyZone(id, value)),
+            onChanged: (value) =>
+                _save(() => client.member.setMyZone(id, value)),
           ),
-          if (_busy) const LinearProgressIndicator(),
         ],
       ),
     );

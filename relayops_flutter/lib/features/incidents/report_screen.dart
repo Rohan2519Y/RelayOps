@@ -61,14 +61,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         _zone!,
       );
       // The report is safe now; a photo that fails can be added again later.
-      var photoFailed = false;
-      for (final photo in _photos) {
-        try {
-          await uploadPhoto(workspaceId, incident.id!, photo.file);
-        } catch (_) {
-          photoFailed = true;
-        }
-      }
+      final results = await Future.wait([
+        for (final photo in _photos)
+          uploadPhoto(workspaceId, incident.id!, photo.file).then(
+            (_) => true,
+            onError: (_) => false,
+          ),
+      ]);
+      final photoFailed = results.contains(false);
       HapticFeedback.mediumImpact();
       if (!mounted) return;
       ref.invalidate(incidentListProvider);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -192,25 +194,35 @@ class _MemberForm extends ConsumerStatefulWidget {
 
 class _MemberFormState extends ConsumerState<_MemberForm> {
   late var _member = widget.member;
-  var _busy = false;
   String? _error;
 
-  Future<void> _save(Future<MemberInfo> Function() action) async {
+  /// Shows [change] at once and saves in the background. A failed save puts
+  /// the old values back.
+  void _save(
+    MemberInfo Function(MemberInfo) change,
+    Future<MemberInfo> Function() action,
+  ) {
+    final before = _member;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final ws = widget.workspaceId;
     setState(() {
-      _busy = true;
+      _member = change(before);
       _error = null;
     });
-    try {
-      final saved = await action();
-      if (!mounted) return;
-      _member = saved;
-      ref.invalidate(membersProvider(widget.workspaceId));
-      ref.invalidate(workspaceProvider(widget.workspaceId));
-    } catch (error) {
-      // A snackbar would be hidden behind the sheet.
-      _error = errorMessage(error);
-    }
-    if (mounted) setState(() => _busy = false);
+    unawaited(() async {
+      try {
+        await action();
+        container.invalidate(membersProvider(ws));
+        container.invalidate(workspaceProvider(ws));
+      } catch (error) {
+        if (!mounted) return;
+        // A snackbar would be hidden behind the sheet.
+        setState(() {
+          _member = before;
+          _error = errorMessage(error);
+        });
+      }
+    }());
   }
 
   @override
@@ -233,11 +245,10 @@ class _MemberFormState extends ConsumerState<_MemberForm> {
           ],
           selected: {_member.role},
           showSelectedIcon: false,
-          onSelectionChanged: _busy
-              ? null
-              : (value) => _save(
-                  () => client.member.updateMemberRole(ws, id, value.single),
-                ),
+          onSelectionChanged: (value) => _save(
+            (m) => m.copyWith(role: value.single),
+            () => client.member.updateMemberRole(ws, id, value.single),
+          ),
         ),
         if (_member.role == MemberRole.responder &&
             metadata != null &&
@@ -250,14 +261,16 @@ class _MemberFormState extends ConsumerState<_MemberForm> {
                 FilterChip(
                   label: Text(Strings.keyLabel(skill.key)),
                   selected: _member.skills.contains(skill.key),
-                  onSelected: _busy
-                      ? null
-                      : (on) => _save(
-                          () => client.member.updateMemberSkills(ws, id, [
-                            ..._member.skills.where((s) => s != skill.key),
-                            if (on) skill.key,
-                          ]),
-                        ),
+                  onSelected: (on) {
+                    final skills = [
+                      ..._member.skills.where((s) => s != skill.key),
+                      if (on) skill.key,
+                    ];
+                    _save(
+                      (m) => m.copyWith(skills: skills),
+                      () => client.member.updateMemberSkills(ws, id, skills),
+                    );
+                  },
                 ),
             ],
           ),
@@ -271,16 +284,14 @@ class _MemberFormState extends ConsumerState<_MemberForm> {
               for (final zone in zones)
                 DropdownMenuItem(value: zone, child: Text(zone)),
             ],
-            onChanged: _busy
-                ? null
-                : (zone) => _save(
-                    () => client.member.updateMemberZone(ws, id, zone),
-                  ),
+            onChanged: (zone) => _save(
+              (m) => m.copyWith(zone: zone),
+              () => client.member.updateMemberZone(ws, id, zone),
+            ),
           ),
         ],
         if (_error case final error?)
           Text(error, style: const TextStyle(color: AppColors.critical)),
-        if (_busy) const LinearProgressIndicator(),
       ],
     );
   }

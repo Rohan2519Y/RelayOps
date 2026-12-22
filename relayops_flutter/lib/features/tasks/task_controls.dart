@@ -64,7 +64,15 @@ class _CountdownState extends State<Countdown> {
 
 /// The buttons a responder has for one of their own tasks.
 class TaskControls extends ConsumerStatefulWidget {
-  const TaskControls(this.task, {super.key, this.onIncident = false});
+  const TaskControls(
+    this.task, {
+    super.key,
+    this.onIncident = false,
+    this.onExpected,
+  });
+
+  /// Told the status the buttons now show, or null when it was taken back.
+  final ValueChanged<TaskStatus?>? onExpected;
 
   final Task task;
 
@@ -76,37 +84,85 @@ class TaskControls extends ConsumerStatefulWidget {
 }
 
 class _TaskControlsState extends ConsumerState<TaskControls> {
-  var _busy = false;
+  /// Photos are on their way. This is the only wait the buttons show.
+  var _uploading = false;
 
-  Task get _task => widget.task;
+  /// What the buttons show right after a tap, before the server has answered.
+  /// It is dropped as soon as the real task has moved on, or if the call fails.
+  TaskStatus? _expected;
+  TaskStatus? _from;
+  var _proofAdded = 0;
+  var _proofBase = 0;
 
-  Future<void> _run(Future<void> Function() action) async {
-    setState(() => _busy = true);
-    try {
-      await action();
-      HapticFeedback.mediumImpact();
-    } catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+  Task get _task {
+    var task = widget.task;
+    if (_expected != null) task = task.copyWith(status: _expected);
+    if (_proofAdded > 0) {
+      task = task.copyWith(
+        proofPhotoUrls: [
+          ...task.proofPhotoUrls,
+          for (var i = 0; i < _proofAdded; i++) '',
+        ],
+      );
     }
-    if (!mounted) return;
-    final detail = incidentProvider((
-      workspaceId: _task.workspaceId,
-      incidentId: _task.incidentId,
-    ));
-    final current = myTasksProvider((
-      workspaceId: _task.workspaceId,
-      history: false,
-    ));
-    ref.invalidate(myTasksProvider);
-    ref.invalidate(incidentListProvider);
-    ref.invalidate(detail);
-    // Stay busy until the screen shows the change.
-    try {
-      await ref.read(widget.onIncident ? detail.future : current.future);
-    } catch (_) {
-      // The screen keeps what it had; pull to refresh tries again.
+    return task;
+  }
+
+  @override
+  void didUpdateWidget(TaskControls oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_expected != null && widget.task.status != _from) {
+      _expected = null;
+      _from = null;
     }
-    if (mounted) setState(() => _busy = false);
+    if (_proofAdded > 0 && widget.task.proofPhotoUrls.length > _proofBase) {
+      _proofAdded = 0;
+    }
+  }
+
+  /// Shows [next] at once and tells the server in the background. A failure
+  /// puts the old buttons back with the reason.
+  Future<void> _act(
+    Future<void> Function() action,
+    TaskStatus next,
+  ) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final task = widget.task;
+    setState(() {
+      _from = task.status;
+      _expected = next;
+    });
+    widget.onExpected?.call(next);
+    HapticFeedback.mediumImpact();
+    unawaited(() async {
+      try {
+        await action();
+      } catch (error) {
+        if (mounted) {
+          widget.onExpected?.call(null);
+          setState(() {
+            _expected = null;
+            _from = null;
+          });
+          showMessage(context, errorMessage(error));
+        }
+      }
+      _refresh(container, task);
+    }());
+  }
+
+  /// Reloads what shows this task. Nothing waits for it.
+  static void _refresh(ProviderContainer container, Task task) {
+    container
+      ..invalidate(myTasksProvider)
+      ..invalidate(incidentListProvider)
+      ..invalidate(dashboardProvider(task.workspaceId))
+      ..invalidate(
+        incidentProvider((
+          workspaceId: task.workspaceId,
+          incidentId: task.incidentId,
+        )),
+      );
   }
 
   Future<void> _decline() async {
@@ -118,8 +174,9 @@ class _TaskControlsState extends ConsumerState<TaskControls> {
       minLength: 0,
     );
     if (reason == null || !mounted) return;
-    await _run(
+    await _act(
       () => client.task.declineTask(_task.workspaceId, _task.id!, reason),
+      TaskStatus.declined,
     );
   }
 
@@ -129,16 +186,26 @@ class _TaskControlsState extends ConsumerState<TaskControls> {
       limit: 5 - _task.proofPhotoUrls.length,
     );
     if (picked.isEmpty || !mounted) return;
-    await _run(() async {
-      for (final photo in picked) {
-        await uploadPhoto(
-          _task.workspaceId,
-          _task.incidentId,
-          photo,
-          proof: true,
-        );
+    final container = ProviderScope.containerOf(context, listen: false);
+    final task = widget.task;
+    setState(() => _uploading = true);
+    try {
+      // All photos travel at the same time.
+      await Future.wait([
+        for (final photo in picked)
+          uploadPhoto(task.workspaceId, task.incidentId, photo, proof: true),
+      ]);
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        // Resolve can be used at once; the real count follows.
+        _proofBase = task.proofPhotoUrls.length;
+        setState(() => _proofAdded = picked.length);
       }
-    });
+    } catch (error) {
+      if (mounted) showMessage(context, errorMessage(error));
+    }
+    _refresh(container, task);
+    if (mounted) setState(() => _uploading = false);
   }
 
   Future<void> _resolve() async {
@@ -149,8 +216,9 @@ class _TaskControlsState extends ConsumerState<TaskControls> {
       confirm: Strings.resolve,
     );
     if (note == null || !mounted) return;
-    await _run(
+    await _act(
       () => client.task.resolveTask(_task.workspaceId, _task.id!, note),
+      TaskStatus.completed,
     );
   }
 
@@ -159,7 +227,7 @@ class _TaskControlsState extends ConsumerState<TaskControls> {
     final ws = _task.workspaceId;
     final id = _task.id!;
     Future<void> Function()? when(Future<void> Function() action) =>
-        _busy ? null : action;
+        _uploading ? null : action;
     final buttons = switch (_task.status) {
       TaskStatus.pending => [
         Countdown(_task.acceptDeadline),
@@ -177,7 +245,10 @@ class _TaskControlsState extends ConsumerState<TaskControls> {
               child: ActionButton(
                 label: Strings.accept,
                 onPressed: when(
-                  () => _run(() => client.task.acceptTask(ws, id)),
+                  () => _act(
+                    () => client.task.acceptTask(ws, id),
+                    TaskStatus.accepted,
+                  ),
                 ),
               ),
             ),
@@ -188,7 +259,12 @@ class _TaskControlsState extends ConsumerState<TaskControls> {
         ActionButton(
           icon: Icons.play_arrow,
           label: Strings.startWork,
-          onPressed: when(() => _run(() => client.task.startTask(ws, id))),
+          onPressed: when(
+            () => _act(
+              () => client.task.startTask(ws, id),
+              TaskStatus.inProgress,
+            ),
+          ),
         ),
       ],
       TaskStatus.inProgress => [

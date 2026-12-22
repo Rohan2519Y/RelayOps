@@ -185,3 +185,7 @@ Built and tested locally on 21 December and **deployed the same day** (15:20, ro
 - [ ] **(you)** Mock operation with 10–15 people
 - [ ] **(you)** 3-minute demo video
 - [ ] **(you)** Submit the entry
+
+## Tap speed (22 December)
+- Real phone: every tap took 1-2 s. Cause measured: the Cloud project runs in Europe and every request, even a 404, takes about 0.5 s or 1.6 s to the first byte from India. Our handlers log under 1 s.
+- App fix (built, checked on the emulator against the cloud, not yet on the real phone): task buttons, availability, zone, comment, verify, cancel, reopen and member edits now update the screen at once and save in the background; photos upload in parallel. APK 1.1.2+4, installed and checked on the real phone (Redmi, Android): tap to new screen state about 0.4 s.
