@@ -67,6 +67,7 @@ class TaskEndpoint extends Endpoint {
             acceptedAt: DateTime.now(),
           ),
           IncidentStatus.accepted,
+          from: task.status,
           eventType: 'accepted',
           message: 'Accepted',
           publishAs: 'task_accepted',
@@ -124,6 +125,7 @@ class TaskEndpoint extends Endpoint {
             startedAt: DateTime.now(),
           ),
           IncidentStatus.inProgress,
+          from: task.status,
           eventType: 'started',
           message: 'Work started',
           publishAs: 'status_changed',
@@ -169,6 +171,7 @@ class TaskEndpoint extends Endpoint {
           resolutionNote: text,
         ),
         IncidentStatus.resolved,
+        from: task.status,
         eventType: 'resolved',
         message: 'Resolved: $text',
         publishAs: 'resolved',
@@ -185,6 +188,7 @@ class TaskEndpoint extends Endpoint {
     Incident incident,
     Task task,
     IncidentStatus to, {
+    required TaskStatus from,
     required String eventType,
     required String message,
     required String publishAs,
@@ -192,7 +196,12 @@ class TaskEndpoint extends Endpoint {
     required Events events,
   }) async {
     await Task.db.updateRow(session, task, transaction: transaction);
-    await refreshTaskCount(session, member.id!, transaction);
+    // The counter holds open tasks; accepting or starting keeps a task open,
+    // so it only needs counting again when a task opens or closes.
+    if (openTaskStatuses.contains(from) !=
+        openTaskStatuses.contains(task.status)) {
+      await refreshTaskCount(session, member.id!, transaction);
+    }
     await IncidentStateMachine.transition(
       session,
       incident,

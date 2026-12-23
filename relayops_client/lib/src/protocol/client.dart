@@ -28,6 +28,7 @@ import 'package:relayops_client/src/protocol/photo_upload.dart' as _iv2slskn;
 import 'package:relayops_client/src/protocol/priority.dart' as _i1g77z95;
 import 'package:relayops_client/src/protocol/task_item.dart' as _ijwqd4yo;
 import 'package:relayops_client/src/protocol/workspace_event.dart' as _ilihgf1k;
+import 'package:relayops_client/src/protocol/workspace_home.dart' as _idv49xwb;
 import 'package:relayops_client/src/protocol/workspace_metadata.dart'
     as _i7o1cf8q;
 import 'package:relayops_client/src/protocol/workspace_summary.dart'
@@ -867,6 +868,16 @@ class EndpointWorkspace extends _isc.EndpointRef {
       caller.callServerEndpoint<_ivvs83jj.WorkspaceSummary>(
         'workspace',
         'getWorkspace',
+        {'workspaceId': workspaceId},
+      );
+
+  /// The workspace and everything its first screen shows, in one round trip
+  /// instead of two after another. Each part comes from the same endpoint
+  /// method the app would call on its own, so the access rules are the same.
+  _ida.Future<_idv49xwb.WorkspaceHome> openWorkspace(int workspaceId) =>
+      caller.callServerEndpoint<_idv49xwb.WorkspaceHome>(
+        'workspace',
+        'openWorkspace',
         {'workspaceId': workspaceId},
       );
 

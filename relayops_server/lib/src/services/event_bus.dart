@@ -1,6 +1,7 @@
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
+import 'server_cache.dart';
 
 /// Collects the events of one transaction. They are sent only after it commits.
 typedef Events = List<WorkspaceEvent>;
@@ -31,10 +32,15 @@ class EventBus {
     Future<T> Function(Transaction transaction, Events events) work,
   ) async {
     final events = <WorkspaceEvent>[];
-    final result = await session.db.transaction((transaction) {
-      events.clear();
-      return work(transaction, events);
-    });
+    final T result;
+    try {
+      result = await session.db.transaction((transaction) {
+        events.clear();
+        return work(transaction, events);
+      });
+    } finally {
+      await ServerCache.afterCommit(session);
+    }
     for (final event in events) {
       await publish(session, event);
     }

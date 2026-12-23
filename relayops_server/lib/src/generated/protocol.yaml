@@ -58,6 +58,7 @@ workspace:
   - joinWorkspace:
   - listMyWorkspaces:
   - getWorkspace:
+  - openWorkspace:
   - regenerateInviteCode:
 workspaceStream:
   - watchWorkspace:

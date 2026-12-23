@@ -3,6 +3,7 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../services/assignment_service.dart';
 import '../services/event_bus.dart';
+import '../services/server_cache.dart';
 import '../services/incident_state_machine.dart';
 import '../services/task_service.dart';
 import '../services/workspace_guard.dart';
@@ -14,7 +15,7 @@ class MemberEndpoint extends Endpoint {
   bool get requireLogin => true;
 
   Future<MemberInfo> myProfile(Session session, int workspaceId) async => info(
-    await WorkspaceGuard.requireMember(session, workspaceId),
+    await WorkspaceGuard.requireMember(session, workspaceId, fresh: true),
   );
 
   Future<MemberInfo> setMyName(
@@ -109,6 +110,7 @@ class MemberEndpoint extends Endpoint {
         ),
         transaction: transaction,
       );
+      await ServerCache.forgetMember(session, changed);
       if (role != MemberRole.responder) {
         final open = await Task.db.find(
           session,
@@ -157,10 +159,7 @@ class MemberEndpoint extends Endpoint {
   ) async {
     await _requireAdmin(session, workspaceId);
     await _find(session, workspaceId, memberId);
-    final known = await SkillDef.db.find(
-      session,
-      where: (t) => t.workspaceId.equals(workspaceId),
-    );
+    final known = (await ServerCache.rules(session, workspaceId)).skills;
     final keys = {for (final skill in known) skill.key};
     final chosen = skills.toSet();
     if (!keys.containsAll(chosen)) {
@@ -221,6 +220,7 @@ class MemberEndpoint extends Endpoint {
       change(member),
       transaction: transaction,
     );
+    await ServerCache.forgetMember(session, updated);
     events.add(_changed(updated));
     return info(updated);
   });
@@ -246,14 +246,8 @@ class MemberEndpoint extends Endpoint {
     String? zone,
   ) async {
     if (zone == null) return;
-    final found = await Zone.db.findFirstRow(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) &
-          t.name.equals(zone) &
-          t.isActive.equals(true),
-    );
-    if (found == null) {
+    final rules = await ServerCache.rules(session, workspaceId);
+    if (!rules.zones.any((z) => z.name == zone)) {
       throw RelayException(
         code: RelayErrorCode.invalidInput,
         message: 'Choose a zone from the list.',

@@ -2,7 +2,7 @@ in the
 
 # RelayOps workflow
 
-Submission window: **20–26 December 2026**. Full specification: [PROMPT.md](PROMPT.md).
+Work window: **20–26 December 2026**. Full specification: [PROMPT.md](PROMPT.md).
 
 `[x]` done and checked · `[ ]` not done · **(you)** needs you · *(optional)* cut first if behind
 
@@ -16,7 +16,7 @@ Solving a real-world problem comes second.
 
 ## Deployment and $5 credit
 
-Live server: [https://relayops.api.serverpod.space](https://relayops.api.serverpod.space) (project `relayops`). This address is what shows the judges it is deployed, so it goes in the README and the submission.
+Live server: [https://relayops.api.serverpod.space](https://relayops.api.serverpod.space) (project `relayops`). It is the address in the README.
 
 - [X] Backend deployed on Serverpod Cloud (latest: 21 December 15:20, everything through Phase 9 prep: demo data, board, reset, search, comments, analytics, web version)
 - [X] **(you)** Redeem the $5 credit under Billing in the Serverpod console
@@ -38,7 +38,7 @@ The Starter plan does not run Serverpod future calls ([recovery guide](https://d
 | 22       | Phases 5 and 6, deploy 3      |
 | 23       | Phase 7                       |
 | 24       | Phase 8                       |
-| 25       | Phase 9, final deploy, submit |
+| 25       | Phase 9, final deploy         |
 | 26       | Spare day                     |
 
 ## Progress
@@ -54,7 +54,8 @@ The Starter plan does not run Serverpod future calls ([recovery guide](https://d
 | 6. Responder                   | Deployed; signed-in cloud check left                                         |
 | 7. Admin                       | Done; checked on the emulator                                                |
 | 8. Polish                      | Smoothness check on a phone left                                             |
-| 9. Submit                      | README, demo data and buttons done; deploy, device check and submission left |
+| 9. Final checks                | README, demo data and buttons done and deployed; device check left           |
+| 10. Backend speed and scale    | Days 1-3 done, tested and deployed (report creation 2x faster under load) |
 
 ## Phase 1: Foundation
 
@@ -168,7 +169,7 @@ Built and tested locally on 21 December and **deployed the same day** (15:20, ro
 - [X] Server tests 67/67 (8 new)
 - [X] (done 21 December, ready to deploy) Before the final deploy: build the web app without the localhost address (`flutter build web --wasm --base-href / --source-maps` in `relayops_flutter`, output to `relayops_server/web/app`), delete `web/app/canvaskit`, then deploy
 
-## Phase 9: Submit
+## Phase 9: Final checks
 
 - [X] Cloud check on 21 December (`dart run tool/cloud_check.dart` in `relayops_flutter`, demo logins): live events arrive; a dropped stream reconnects and later events still arrive; the report made while disconnected is found after the refetch; an unaccepted task timed out 1 s after its deadline (Starter plan, in-server timer) and was flagged for manual assignment because no other plumber was free; the demo was reset afterwards
 - [X] README with architecture diagram, Serverpod feature map, run/test/deploy, known limits and scale plan (live web address checked 21 December: it serves the app)
@@ -184,8 +185,66 @@ Built and tested locally on 21 December and **deployed the same day** (15:20, ro
 - [ ] Release APK tested on a real device
 - [ ] **(you)** Mock operation with 10–15 people
 - [ ] **(you)** 3-minute demo video
-- [ ] **(you)** Submit the entry
 
 ## Tap speed (22 December)
 - Real phone: every tap took 1-2 s. Cause measured: the Cloud project runs in Europe and every request, even a 404, takes about 0.5 s or 1.6 s to the first byte from India. Our handlers log under 1 s.
 - App fix (built, checked on the emulator against the cloud, not yet on the real phone): task buttons, availability, zone, comment, verify, cancel, reopen and member edits now update the screen at once and save in the background; photos upload in parallel. APK 1.1.2+4, installed and checked on the real phone (Redmi, Android): tap to new screen state about 0.4 s.
+
+## Phase 10: Backend speed and scale (22-25 December)
+
+The judges look at API optimization and Serverpod integration, and only the web app and the API are judged (no APK). Every step is measured with the load test (`RELAYOPS_LOAD=1 dart test test/load --concurrency=1` in `relayops_server`, Docker test database): a burst of 200 simultaneous reports, then each call made alone with the statements it sends (pg_stat_statements, enabled on the test database in `docker-compose.yaml`).
+
+### Day 1 (22 December): report creation
+
+Measured first: 200 reports at once waited on locks, not on the 10-connection pool (40 connections made it slower: 1.6 s), and each report sent 30 statements in three transactions.
+
+- [X] Load test extended: one-call-at-a-time phase with statements per call, originals and duplicates counted, a 3 s pause so reads are not measured on the tail of the write burst
+- [X] Triage runs before saving: a new report is saved already triaged and merged in one transaction (timeline still shows "created" then "triaged"); the sweeper keeps the old path for older rows
+- [X] Duplicate sorting locks per zone and category (Postgres transaction lock, works across server instances) instead of the whole zone
+- [X] Assignment locks only eligible responders, skipping ones another report holds (`SKIP LOCKED`); waits only when all are held. Eligibility still decided on skills over everyone available.
+- [X] Workload counted by one grouped SQL query instead of two queries reading up to 500 task rows; the counter is set directly under the lock instead of counted again
+- [X] Same results: 20 originals, 180 duplicates, 5 left for an admin, before and after; every responder's counter matches; server tests 69/69
+
+| Report creation                  | Before   | After    |
+| -------------------------------- | -------- | -------- |
+| Statements per report            | 30       | 21       |
+| One report alone (p50)           | 15-19 ms | 10-12 ms |
+| 200 at once, median wait         | 1.0-1.1 s| 0.50-0.54 s |
+| 200 at once, all done            | 1.07-1.12 s | 0.83-0.84 s |
+
+Not proven yet: the burst is mostly duplicates (20 originals), so it shows little of the assignment change on its own.
+
+### Day 2 (23 December): fewer statements, one request to open
+
+- [X] Analytics counted in one SQL query (no rows read into Dart; the 2000-row cap is gone); dashboard counts in one SQL query
+- [X] Serverpod cache (`session.caches.local`) for the caller's member row (15 s) and the workspace rules (10 min), cleared in the same code that changes them; a test shows a demoted admin is refused on the very next call
+- [X] Accepting or starting a task no longer recounts the responder's open tasks (only moves into or out of the open set do)
+- [X] One request to open a workspace (`openWorkspace`): the workspace plus the first screen of the role. The app takes each part once, and falls back to its own request when a part is missing or older than 30 s
+- [X] `getIncident` reads in parallel with the timeline joined to actor names. Measured: still 4 statements and the same time under load (197 ms), so no gain; kept because it is simpler
+- [X] Server tests 73/73 (dashboard counts, analytics, cache demotion, `openWorkspace` per role)
+
+| Call (one at a time) | Statements before | Statements after |
+| -------------------- | ----------------: | ---------------: |
+| createIncident       |                30 |               19 |
+| listIncidents        |                 2 |                1 |
+| dashboardSummary     |                 6 |                1 |
+| getIncident          |                 5 |                4 |
+| acceptTask           |                12 |                8 |
+
+| 200 at once (p50)             | Before  | After  |
+| ----------------------------- | ------: | -----: |
+| createIncident                | 1080 ms | 501 ms |
+| listIncidents (reporter)      |  144 ms |  55 ms |
+| listIncidents (admin, search) |  177 ms |  90 ms |
+| dashboardSummary              |  261 ms | 124 ms |
+| getIncident                   |  316 ms | 197 ms |
+
+Not measured on the phone or on the cloud: the saving from `openWorkspace` (one request instead of two after another) is a network saving, so it shows on the real network, not in the in-process load test.
+
+### Day 3 (24 December): several instances
+
+- [X] The sweeper (stuck reports and overdue tasks) runs under a Postgres advisory lock: one instance sweeps at a time, the others skip the tick. Tested with three sweeps at once and a slow step: one ran, one triage. Without the lock all three ran (checked). Task timers stay safe because `timeOut` locks the incident and re-checks the task status.
+- [X] Redis behind a setting: `redis:` block in `config/development.yaml` (`enabled: false`), opt-in Redis service in `docker-compose.yaml`. The live channels already use `MessageScope.auto`. Tested: a message published on one connection reached another in 8 ms (`RELAYOPS_REDIS=1 dart test test/cluster`)
+- [X] README: before/after tables, performance choices, scale path
+- [X] One deploy (23 December): cloud build and rollout succeeded, logs clean; the live `openWorkspace` answers for admin, responder and reporter (about 0.45-0.9 s typical against 0.9-2.0 s for the two calls it replaces; the platform's own delay varies from 0.5 to 1.6 s). The new web app was not clicked through in a browser
+- Not tested: two full server processes running together; more than one instance on Serverpod Cloud (the Starter plan runs one)

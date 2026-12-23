@@ -4,6 +4,7 @@ import '../generated/protocol.dart';
 import 'duplicate_rules.dart';
 import 'event_bus.dart';
 import 'incident_state_machine.dart';
+import 'server_cache.dart';
 import 'triage_rules.dart';
 
 class TriageService {
@@ -11,19 +12,19 @@ class TriageService {
 
   /// Moves a reported incident to triaged and merges it if it repeats an open
   /// one, in one short transaction. Doing it again, or after a cancellation,
-  /// changes nothing.
+  /// changes nothing. New reports are triaged as they are saved (see
+  /// [createTriaged]); this is for the sweeper and older rows.
   static Future<Incident> apply(Session session, int incidentId) async {
     final found = (await Incident.db.findById(session, incidentId))!;
+    final categories = await activeCategories(session, found.workspaceId);
+    final result = triageText(found.rawText, categories);
     return EventBus.transaction(session, (transaction, events) async {
-      // Reports for one zone are sorted one at a time, so that two reports of
-      // the same problem cannot both become originals.
-      await Zone.db.lockRows(
+      await lockSorting(
         session,
-        where: (t) =>
-            t.workspaceId.equals(found.workspaceId) &
-            t.name.equals(found.zoneName ?? ''),
-        lockMode: LockMode.forUpdate,
-        transaction: transaction,
+        found.workspaceId,
+        found.zoneName,
+        result.categoryKey,
+        transaction,
       );
       final incident = await lockIncident(
         session,
@@ -32,16 +33,6 @@ class TriageService {
         transaction,
       );
       if (incident.status != IncidentStatus.reported) return incident;
-
-      final categories = await Category.db.find(
-        session,
-        where: (t) =>
-            t.workspaceId.equals(incident.workspaceId) &
-            t.isActive.equals(true),
-        orderBy: (t) => t.id,
-        transaction: transaction,
-      );
-      final result = triageText(incident.rawText, categories);
       final triaged = await IncidentStateMachine.transition(
         session,
         incident.copyWith(
@@ -60,6 +51,109 @@ class TriageService {
       );
       return _mergeDuplicate(session, triaged, transaction, events);
     });
+  }
+
+  /// Saves a new report already triaged, and merged if it repeats an open one,
+  /// in one transaction. The rules only read the text, so they run before it.
+  /// The timeline still shows both steps: reported, then triaged.
+  static Future<Incident> createTriaged(
+    Session session,
+    Incident draft, {
+    required int actorMemberId,
+  }) async {
+    final categories = await activeCategories(session, draft.workspaceId);
+    final result = triageText(draft.rawText, categories);
+    return EventBus.transaction(session, (transaction, events) async {
+      await lockSorting(
+        session,
+        draft.workspaceId,
+        draft.zoneName,
+        result.categoryKey,
+        transaction,
+      );
+      final saved = await Incident.db.insertRow(
+        session,
+        draft.copyWith(
+          status: IncidentStatus.triaged,
+          categoryKey: result.categoryKey,
+          priority: result.priority,
+          requiredSkills: result.requiredSkills,
+          summary: result.summary,
+          triageSource: TriageSource.rules,
+        ),
+        transaction: transaction,
+      );
+      TimelineEvent entry({
+        required String type,
+        required String message,
+        int? actor,
+        IncidentStatus? from,
+        required IncidentStatus to,
+      }) => TimelineEvent(
+        workspaceId: saved.workspaceId,
+        incidentId: saved.id!,
+        actorMemberId: actor,
+        actorType: actor == null ? ActorType.system : ActorType.user,
+        fromStatus: from,
+        toStatus: to,
+        eventType: type,
+        message: message,
+      );
+      await TimelineEvent.db.insert(session, [
+        entry(
+          type: 'created',
+          message: 'Reported in ${saved.zoneName}',
+          actor: actorMemberId,
+          to: IncidentStatus.reported,
+        ),
+        entry(
+          type: 'triaged',
+          message: 'Triage rules applied',
+          from: IncidentStatus.reported,
+          to: IncidentStatus.triaged,
+        ),
+      ], transaction: transaction);
+      events
+        ..add(EventBus.about('incident_created', saved))
+        ..add(EventBus.about('incident_triaged', saved));
+      return _mergeDuplicate(session, saved, transaction, events);
+    });
+  }
+
+  static Future<List<Category>> activeCategories(
+    Session session,
+    int workspaceId,
+  ) async => (await ServerCache.rules(session, workspaceId)).categories;
+
+  /// Reports that could be duplicates of each other (same zone and category)
+  /// are sorted one at a time, so two reports of the same problem cannot both
+  /// become originals. Reports of other kinds go on in parallel. The lock is a
+  /// Postgres transaction lock, so it needs no row and ends with the
+  /// transaction, and every server instance sees it.
+  static Future<void> lockSorting(
+    Session session,
+    int workspaceId,
+    String? zoneName,
+    String? categoryKey,
+    Transaction transaction,
+  ) => session.db.unsafeExecute(
+    'SELECT pg_advisory_xact_lock(@workspace, @kind)',
+    parameters: QueryParameters.named({
+      'workspace': workspaceId,
+      'kind': sortingKey(zoneName, categoryKey),
+    }),
+    transaction: transaction,
+  );
+
+  /// A stable 32-bit hash (FNV-1a) of zone and category, the same in every
+  /// process, as a signed int for Postgres.
+  static int sortingKey(String? zoneName, String? categoryKey) {
+    var hash = 0x811c9dc5;
+    for (final unit
+        in '${zoneName ?? ''}\u0000${categoryKey ?? ''}'.codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xffffffff;
+    }
+    return hash >= 0x80000000 ? hash - 0x100000000 : hash;
   }
 
   static Future<Incident> _mergeDuplicate(

@@ -52,8 +52,10 @@ import 'timeline_event.dart' as _iw7o5fvf;
 import 'triage_source.dart' as _i68t2ij0;
 import 'workspace.dart' as _io6eoug6;
 import 'workspace_event.dart' as _i5az5jdc;
+import 'workspace_home.dart' as _if798o26;
 import 'workspace_member.dart' as _iidcmvkk;
 import 'workspace_metadata.dart' as _ijidmruf;
+import 'workspace_rules.dart' as _ip7wxkwm;
 import 'workspace_summary.dart' as _igsz6by5;
 import 'zone.dart' as _ixcxr4o1;
 export 'actor_type.dart';
@@ -83,8 +85,10 @@ export 'timeline_event.dart';
 export 'triage_source.dart';
 export 'workspace.dart';
 export 'workspace_event.dart';
+export 'workspace_home.dart';
 export 'workspace_member.dart';
 export 'workspace_metadata.dart';
+export 'workspace_rules.dart';
 export 'workspace_summary.dart';
 export 'zone.dart';
 
@@ -129,8 +133,10 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i68t2ij0.TriageSource>,
           _is.getType<_io6eoug6.Workspace>,
           _is.getType<_i5az5jdc.WorkspaceEvent>,
+          _is.getType<_if798o26.WorkspaceHome>,
           _is.getType<_iidcmvkk.WorkspaceMember>,
           _is.getType<_ijidmruf.WorkspaceMetadata>,
+          _is.getType<_ip7wxkwm.WorkspaceRules>,
           _is.getType<_igsz6by5.WorkspaceSummary>,
           _is.getType<_ixcxr4o1.Zone>,
           _is.getType<_i2i02hh5.ActorType?>,
@@ -161,15 +167,25 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i68t2ij0.TriageSource?>,
           _is.getType<_io6eoug6.Workspace?>,
           _is.getType<_i5az5jdc.WorkspaceEvent?>,
+          _is.getType<_if798o26.WorkspaceHome?>,
           _is.getType<_iidcmvkk.WorkspaceMember?>,
           _is.getType<_ijidmruf.WorkspaceMetadata?>,
+          _is.getType<_ip7wxkwm.WorkspaceRules?>,
           _is.getType<_igsz6by5.WorkspaceSummary?>,
           _is.getType<_ixcxr4o1.Zone?>,
           _is.getType<List<_iq2cjjdw.DayCount>>,
           _is.getType<List<_inpqfg19.NamedCount>>,
           _is.getType<List<String>>,
           _is.getType<List<_ix34kgp9.TimelineEntry>>,
+          _is.getType<List<_iy4wsyyx.Incident>>,
+          _is.getType<List<_iy4wsyyx.Incident>?>,
+          _is.getType<List<_ipfn5bj7.TaskItem>>,
+          _is.getType<List<_ipfn5bj7.TaskItem>?>,
+          _is.getType<List<String>?>,
           _is.getType<List<_i2sxqylm.Option>>,
+          _is.getType<List<_issw2w8j.Category>>,
+          _is.getType<List<_ixcxr4o1.Zone>>,
+          _is.getType<List<_ikqjz5j5.SkillDef>>,
           _is.getType<List<_i4qhdm4t.Candidate>>,
           _is.getType<List<String>>,
           _is.getType<List<_ipuyf074.Incident>>,
@@ -211,8 +227,10 @@ class Protocol extends _is.DatabaseSerializationManager
           'TriageSource',
           'Workspace',
           'WorkspaceEvent',
+          'WorkspaceHome',
           'WorkspaceMember',
           'WorkspaceMetadata',
+          'WorkspaceRules',
           'WorkspaceSummary',
           'Zone',
         ],
@@ -1368,11 +1386,17 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i5az5jdc.WorkspaceEvent) {
       return _i5az5jdc.WorkspaceEvent.fromJson(data) as T;
     }
+    if (t == _if798o26.WorkspaceHome) {
+      return _if798o26.WorkspaceHome.fromJson(data) as T;
+    }
     if (t == _iidcmvkk.WorkspaceMember) {
       return _iidcmvkk.WorkspaceMember.fromJson(data) as T;
     }
     if (t == _ijidmruf.WorkspaceMetadata) {
       return _ijidmruf.WorkspaceMetadata.fromJson(data) as T;
+    }
+    if (t == _ip7wxkwm.WorkspaceRules) {
+      return _ip7wxkwm.WorkspaceRules.fromJson(data) as T;
     }
     if (t == _igsz6by5.WorkspaceSummary) {
       return _igsz6by5.WorkspaceSummary.fromJson(data) as T;
@@ -1476,12 +1500,20 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _i5az5jdc.WorkspaceEvent.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_if798o26.WorkspaceHome?>()) {
+      return (data != null ? _if798o26.WorkspaceHome.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_iidcmvkk.WorkspaceMember?>()) {
       return (data != null ? _iidcmvkk.WorkspaceMember.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_ijidmruf.WorkspaceMetadata?>()) {
       return (data != null ? _ijidmruf.WorkspaceMetadata.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ip7wxkwm.WorkspaceRules?>()) {
+      return (data != null ? _ip7wxkwm.WorkspaceRules.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_igsz6by5.WorkspaceSummary?>()) {
@@ -1512,9 +1544,59 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iy4wsyyx.Incident>) {
+      return (data as List)
+              .map((e) => deserialize<_iy4wsyyx.Incident>(e))
+              .toList()
+          as T;
+    }
+    if (t == _is.getType<List<_iy4wsyyx.Incident>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_iy4wsyyx.Incident>(e))
+                    .toList()
+              : null)
+          as T;
+    }
+    if (t == List<_ipfn5bj7.TaskItem>) {
+      return (data as List)
+              .map((e) => deserialize<_ipfn5bj7.TaskItem>(e))
+              .toList()
+          as T;
+    }
+    if (t == _is.getType<List<_ipfn5bj7.TaskItem>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_ipfn5bj7.TaskItem>(e))
+                    .toList()
+              : null)
+          as T;
+    }
+    if (t == _is.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
+          as T;
+    }
     if (t == List<_i2sxqylm.Option>) {
       return (data as List)
               .map((e) => deserialize<_i2sxqylm.Option>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_issw2w8j.Category>) {
+      return (data as List)
+              .map((e) => deserialize<_issw2w8j.Category>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ixcxr4o1.Zone>) {
+      return (data as List).map((e) => deserialize<_ixcxr4o1.Zone>(e)).toList()
+          as T;
+    }
+    if (t == List<_ikqjz5j5.SkillDef>) {
+      return (data as List)
+              .map((e) => deserialize<_ikqjz5j5.SkillDef>(e))
               .toList()
           as T;
     }
@@ -1594,8 +1676,10 @@ class Protocol extends _is.DatabaseSerializationManager
       _i68t2ij0.TriageSource => 'TriageSource',
       _io6eoug6.Workspace => 'Workspace',
       _i5az5jdc.WorkspaceEvent => 'WorkspaceEvent',
+      _if798o26.WorkspaceHome => 'WorkspaceHome',
       _iidcmvkk.WorkspaceMember => 'WorkspaceMember',
       _ijidmruf.WorkspaceMetadata => 'WorkspaceMetadata',
+      _ip7wxkwm.WorkspaceRules => 'WorkspaceRules',
       _igsz6by5.WorkspaceSummary => 'WorkspaceSummary',
       _ixcxr4o1.Zone => 'Zone',
       _ => null,
@@ -1668,10 +1752,14 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Workspace';
       case _i5az5jdc.WorkspaceEvent():
         return 'WorkspaceEvent';
+      case _if798o26.WorkspaceHome():
+        return 'WorkspaceHome';
       case _iidcmvkk.WorkspaceMember():
         return 'WorkspaceMember';
       case _ijidmruf.WorkspaceMetadata():
         return 'WorkspaceMetadata';
+      case _ip7wxkwm.WorkspaceRules():
+        return 'WorkspaceRules';
       case _igsz6by5.WorkspaceSummary():
         return 'WorkspaceSummary';
       case _ixcxr4o1.Zone():
@@ -1786,11 +1874,17 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'WorkspaceEvent') {
       return deserialize<_i5az5jdc.WorkspaceEvent>(data['data']);
     }
+    if (dataClassName == 'WorkspaceHome') {
+      return deserialize<_if798o26.WorkspaceHome>(data['data']);
+    }
     if (dataClassName == 'WorkspaceMember') {
       return deserialize<_iidcmvkk.WorkspaceMember>(data['data']);
     }
     if (dataClassName == 'WorkspaceMetadata') {
       return deserialize<_ijidmruf.WorkspaceMetadata>(data['data']);
+    }
+    if (dataClassName == 'WorkspaceRules') {
+      return deserialize<_ip7wxkwm.WorkspaceRules>(data['data']);
     }
     if (dataClassName == 'WorkspaceSummary') {
       return deserialize<_igsz6by5.WorkspaceSummary>(data['data']);

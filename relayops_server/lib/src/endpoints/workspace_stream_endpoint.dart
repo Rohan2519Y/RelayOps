@@ -27,7 +27,11 @@ class WorkspaceStreamEndpoint extends Endpoint {
       // availability one. A removed member makes requireMember throw, which
       // ends the stream.
       if (event.memberId == member.id) {
-        member = await WorkspaceGuard.requireMember(session, workspaceId);
+        member = await WorkspaceGuard.requireMember(
+          session,
+          workspaceId,
+          fresh: true,
+        );
       }
       if (member.role == MemberRole.admin ||
           event.reporterMemberId == member.id ||

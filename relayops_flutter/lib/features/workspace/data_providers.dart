@@ -11,7 +11,14 @@ final myProfileProvider = FutureProvider.autoDispose.family<MemberInfo, int>((
   workspaceId,
 ) {
   ref.watch(authUserIdProvider);
-  return ref.cached(client.member.myProfile(workspaceId));
+  return ref.cached(
+    firstScreenOr(
+      workspaceId,
+      'profile',
+      (home) => home.profile,
+      () => client.member.myProfile(workspaceId),
+    ),
+  );
 });
 
 typedef TaskQuery = ({int workspaceId, bool history});
@@ -19,21 +26,39 @@ typedef TaskQuery = ({int workspaceId, bool history});
 final myTasksProvider = FutureProvider.autoDispose
     .family<List<TaskItem>, TaskQuery>((ref, query) {
       ref.watch(authUserIdProvider);
+      Future<List<TaskItem>> load() =>
+          client.task.myTasks(query.workspaceId, history: query.history);
       return ref.cached(
-        client.task.myTasks(query.workspaceId, history: query.history),
+        query.history
+            ? load()
+            : firstScreenOr(query.workspaceId, 'tasks', (h) => h.tasks, load),
       );
     });
 
 final dashboardProvider = FutureProvider.autoDispose
     .family<DashboardSummary, int>((ref, workspaceId) {
       ref.watch(authUserIdProvider);
-      return ref.cached(client.admin.dashboardSummary(workspaceId));
+      return ref.cached(
+        firstScreenOr(
+          workspaceId,
+          'dashboard',
+          (home) => home.dashboard,
+          () => client.admin.dashboardSummary(workspaceId),
+        ),
+      );
     });
 
 final metadataProvider = FutureProvider.autoDispose
     .family<WorkspaceMetadata, int>((ref, workspaceId) {
       ref.watch(authUserIdProvider);
-      return ref.cached(client.admin.workspaceMetadata(workspaceId));
+      return ref.cached(
+        firstScreenOr(
+          workspaceId,
+          'metadata',
+          (home) => home.metadata,
+          () => client.admin.workspaceMetadata(workspaceId),
+        ),
+      );
     });
 
 final membersProvider = FutureProvider.autoDispose

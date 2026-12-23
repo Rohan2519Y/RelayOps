@@ -3,6 +3,7 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 import '../services/assignment_service.dart';
 import '../services/event_bus.dart';
+import '../services/server_cache.dart';
 import '../services/incident_access.dart';
 import '../services/incident_state_machine.dart';
 import '../services/task_service.dart';
@@ -33,17 +34,14 @@ class IncidentEndpoint extends Endpoint {
   /// The zones a report can be filed under.
   Future<List<String>> listZones(Session session, int workspaceId) async {
     await WorkspaceGuard.requireMember(session, workspaceId);
-    final zones = await Zone.db.find(
-      session,
-      where: (t) => t.workspaceId.equals(workspaceId) & t.isActive.equals(true),
-      orderBy: (t) => t.name,
-    );
-    return [for (final zone in zones) zone.name];
+    final rules = await ServerCache.rules(session, workspaceId);
+    return [for (final zone in rules.zones) zone.name];
   }
 
-  /// Saves a report, sorts it by the triage rules, then assigns it. Each step
-  /// commits on its own, so a failed one never loses the report. Photos are
-  /// attached afterwards for the same reason.
+  /// Saves a report already sorted by the triage rules, then assigns it. The
+  /// save and the assignment commit separately, so a failed assignment never
+  /// loses the report: the sweeper tries it again. Photos are attached
+  /// afterwards for the same reason.
   Future<Incident> createIncident(
     Session session,
     int workspaceId,
@@ -57,13 +55,8 @@ class IncidentEndpoint extends Endpoint {
       minLength: 3,
       maxLength: maxTextLength,
     );
-    final zone = await Zone.db.findFirstRow(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) &
-          t.name.equals(zoneName) &
-          t.isActive.equals(true),
-    );
+    final rules = await ServerCache.rules(session, workspaceId);
+    final zone = rules.zones.where((z) => z.name == zoneName).firstOrNull;
     if (zone == null) {
       throw RelayException(
         code: RelayErrorCode.invalidInput,
@@ -73,46 +66,33 @@ class IncidentEndpoint extends Endpoint {
     _createLimiter.acquire(member.authUserId.toString());
 
     final firstLine = cleanText.split('\n').first;
-    var incident = await EventBus.transaction(session, (
-      transaction,
-      events,
-    ) async {
-      final saved = await Incident.db.insertRow(
-        session,
-        Incident(
-          workspaceId: workspaceId,
-          reporterMemberId: member.id!,
-          title: firstLine.length > _titleLength
-              ? '${firstLine.substring(0, _titleLength - 1)}…'
-              : firstLine,
-          description: cleanText,
-          rawText: cleanText,
-          zoneName: zone.name,
-          requiredSkills: [],
-          photoUrls: [],
-        ),
-        transaction: transaction,
-      );
-      await IncidentStateMachine.record(
-        session,
-        saved,
-        eventType: 'created',
-        message: 'Reported in ${zone.name}',
-        actorMemberId: member.id,
-        to: IncidentStatus.reported,
-        transaction: transaction,
-      );
-      events.add(EventBus.about('incident_created', saved));
-      return saved;
-    });
-
+    var incident = await TriageService.createTriaged(
+      session,
+      Incident(
+        workspaceId: workspaceId,
+        reporterMemberId: member.id!,
+        title: firstLine.length > _titleLength
+            ? '${firstLine.substring(0, _titleLength - 1)}…'
+            : firstLine,
+        description: cleanText,
+        rawText: cleanText,
+        zoneName: zone.name,
+        requiredSkills: [],
+        photoUrls: [],
+      ),
+      actorMemberId: member.id!,
+    );
+    if (incident.duplicateOfId != null) return incident;
     try {
-      incident = await TriageService.apply(session, incident.id!);
-      incident = await AssignmentService.assign(session, incident.id!);
+      incident = await AssignmentService.assign(
+        session,
+        incident.id!,
+        workspaceId: workspaceId,
+      );
     } catch (error, stackTrace) {
-      // The sweeper tries again.
+      // The report is saved; the sweeper tries assigning again.
       session.log(
-        'Triage or assignment failed for incident ${incident.id}',
+        'Assignment failed for incident ${incident.id}',
         level: LogLevel.warning,
         exception: error,
         stackTrace: stackTrace,
@@ -211,37 +191,49 @@ class IncidentEndpoint extends Endpoint {
       member,
       incidentId,
     );
-    final events = await TimelineEvent.db.find(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) & t.incidentId.equals(incidentId),
-      orderBy: (t) => t.id,
-    );
-    final tasks = await Task.db.find(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) & t.incidentId.equals(incidentId),
-      orderBy: (t) => t.id.desc(),
-    );
-    final people = await WorkspaceMember.db.find(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) &
-          t.id.inSet({
-            incident.reporterMemberId,
-            ?incident.assignedMemberId,
-            for (final event in events) ?event.actorMemberId,
-          }),
-    );
+    // Everything else depends only on the incident, so it is read in
+    // parallel: one round trip instead of four. The timeline carries the
+    // actor names through a join.
+    final (timeline, tasks, people, original) = await (
+      session.db.unsafeQuery(
+        '''
+        SELECT e."eventType" AS type, e.message, e."createdAt" AS at,
+               m."displayName" AS actor
+        FROM timeline_event e
+        LEFT JOIN workspace_member m ON m.id = e."actorMemberId"
+        WHERE e."workspaceId" = @workspace AND e."incidentId" = @incident
+        ORDER BY e.id
+        ''',
+        parameters: QueryParameters.named({
+          'workspace': workspaceId,
+          'incident': incidentId,
+        }),
+      ),
+      Task.db.find(
+        session,
+        where: (t) =>
+            t.workspaceId.equals(workspaceId) & t.incidentId.equals(incidentId),
+        orderBy: (t) => t.id.desc(),
+      ),
+      WorkspaceMember.db.find(
+        session,
+        where: (t) =>
+            t.workspaceId.equals(workspaceId) &
+            t.id.inSet({
+              incident.reporterMemberId,
+              ?incident.assignedMemberId,
+            }),
+      ),
+      incident.duplicateOfId == null
+          ? Future<Incident?>.value()
+          : Incident.db.findFirstRow(
+              session,
+              where: (t) =>
+                  t.id.equals(incident.duplicateOfId!) &
+                  t.workspaceId.equals(workspaceId),
+            ),
+    ).wait;
     final names = {for (final p in people) p.id!: p.displayName};
-    final original = incident.duplicateOfId == null
-        ? null
-        : await Incident.db.findFirstRow(
-            session,
-            where: (t) =>
-                t.id.equals(incident.duplicateOfId!) &
-                t.workspaceId.equals(workspaceId),
-          );
 
     final isAdmin = member.role == MemberRole.admin;
     final task = tasks
@@ -268,13 +260,14 @@ class IncidentEndpoint extends Endpoint {
       reporterName: names[incident.reporterMemberId] ?? 'Member',
       assigneeName: names[incident.assignedMemberId],
       timeline: [
-        for (final event in events)
-          TimelineEntry(
-            eventType: event.eventType,
-            message: event.message,
-            actorName: names[event.actorMemberId],
-            createdAt: event.createdAt,
-          ),
+        for (final row in timeline)
+          if (row.toColumnMap() case final event)
+            TimelineEntry(
+              eventType: event['type'] as String,
+              message: event['message'] as String,
+              actorName: event['actor'] as String?,
+              createdAt: event['at'] as DateTime,
+            ),
       ],
       task: task,
       isAssignee:

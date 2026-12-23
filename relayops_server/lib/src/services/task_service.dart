@@ -1,6 +1,7 @@
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
+import 'server_cache.dart';
 import 'event_bus.dart';
 import 'incident_state_machine.dart';
 
@@ -32,11 +33,13 @@ Future<WorkspaceMember?> refreshTaskCount(
         t.status.inSet(openTaskStatuses),
     transaction: transaction,
   );
-  return WorkspaceMember.db.updateRow(
+  final updated = await WorkspaceMember.db.updateRow(
     session,
     member.copyWith(activeTaskCount: count),
     transaction: transaction,
   );
+  await ServerCache.forgetMember(session, updated);
+  return updated;
 }
 
 /// Ends every open task of an incident with the status [as].

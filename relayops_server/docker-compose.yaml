@@ -12,9 +12,23 @@ services:
       - relayops_data:/var/lib/postgresql/data
 
 
+  # Only for running several server instances: lets them share live updates.
+  # Start with `docker compose --profile cluster up -d redis` and set
+  # `redis.enabled: true` in the config. Without it each instance delivers
+  # live updates to its own connections only.
+  redis:
+    image: redis:7-alpine
+    profiles: [cluster]
+    ports:
+      - "8091:6379"
+    command: redis-server --requirepass "relayops_dev_redis"
+
+
   # Test services
   postgres_test:
     image: ghcr.io/serverpod/postgres:16
+    # Statement statistics, so the load test can count queries per call.
+    command: postgres -c shared_preload_libraries=pg_stat_statements
     ports:
       - "9090:5432"
     environment:

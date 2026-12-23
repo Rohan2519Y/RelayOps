@@ -4,6 +4,10 @@ import 'package:serverpod_auth_idp_server/core.dart';
 import '../generated/protocol.dart';
 import '../seed/templates.dart';
 import '../services/workspace_guard.dart';
+import 'admin_endpoint.dart';
+import 'incident_endpoint.dart';
+import 'member_endpoint.dart';
+import 'task_endpoint.dart';
 import '../util/invite_code.dart';
 import '../util/rate_limiter.dart';
 import '../util/validators.dart';
@@ -159,6 +163,60 @@ class WorkspaceEndpoint extends Endpoint {
     final workspace = await Workspace.db.findById(session, workspaceId);
     if (workspace == null) throw WorkspaceGuard.notFound('Workspace');
     return _summary(workspace, member);
+  }
+
+  /// How many incidents the first screen shows; the app asks for this page
+  /// size too.
+  static const firstPage = 20;
+
+  /// The workspace and everything its first screen shows, in one round trip
+  /// instead of two after another. Each part comes from the same endpoint
+  /// method the app would call on its own, so the access rules are the same.
+  Future<WorkspaceHome> openWorkspace(
+    Session session,
+    int workspaceId,
+  ) async {
+    final summary = await getWorkspace(session, workspaceId);
+    switch (summary.role) {
+      case MemberRole.admin:
+        final admin = AdminEndpoint();
+        final (incidents, dashboard, metadata) = await (
+          IncidentEndpoint().listIncidents(
+            session,
+            workspaceId,
+            limit: firstPage,
+          ),
+          admin.dashboardSummary(session, workspaceId),
+          admin.workspaceMetadata(session, workspaceId),
+        ).wait;
+        return WorkspaceHome(
+          summary: summary,
+          incidents: incidents,
+          dashboard: dashboard,
+          metadata: metadata,
+        );
+      case MemberRole.responder:
+        final (tasks, profile, zones) = await (
+          TaskEndpoint().myTasks(session, workspaceId),
+          MemberEndpoint().myProfile(session, workspaceId),
+          IncidentEndpoint().listZones(session, workspaceId),
+        ).wait;
+        return WorkspaceHome(
+          summary: summary,
+          tasks: tasks,
+          profile: profile,
+          zones: zones,
+        );
+      case MemberRole.reporter:
+        return WorkspaceHome(
+          summary: summary,
+          incidents: await IncidentEndpoint().listIncidents(
+            session,
+            workspaceId,
+            limit: firstPage,
+          ),
+        );
+    }
   }
 
   /// Replaces the invite code. The old code stops working.

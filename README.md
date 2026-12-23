@@ -105,20 +105,23 @@ Every status change goes through one state machine (`incident_state_machine.dart
 | Future calls                                  | Accept-deadline escalation, where the plan allows them; timers in the server where it does not                |
 | Web server and middleware                     | Serves the Flutter web build with a gzip middleware (3.7 MB to 1.1 MB)                                         |
 | Serverpod Cloud (`scloud`)                    | Deployment, logs, variables                                                                                    |
-| Testing tools (`withServerpod`)               | 69 integration tests against a real database, plus an opt-in load test                                          |
+| Server cache (`session.caches.local`)         | Member rows (15 s) and workspace rules (10 min), cleared when they change                                       |
+| Testing tools (`withServerpod`)               | 73 integration tests against a real database, plus opt-in load and Redis tests                                  |
 
 ## Performance choices
 
 The main priority of the project is performance and smoothness, using only Flutter and Serverpod.
 
-- **Server work stays small**: dashboard numbers are computed in one request, and the averages by one SQL query in the database; lists use keyset paging (`beforeId`), not offsets; search is a single escaped `ilike`.
+- **Few database statements per call** (measured, see below): the dashboard is one SQL query, analytics is one SQL query, the first screen of a workspace is one request, and lists use keyset paging (`beforeId`), not offsets; search is a single escaped `ilike`.
+- **Server cache**: who the caller is (their member row) and the workspace rules (categories, zones, skills) are cached in the server, and cleared on every change that affects them, so a demoted admin is refused on the next call.
+- **Report creation does one transaction**: triage runs first and the report is saved already sorted, with a lock per zone and category instead of a lock on the whole zone; assignment locks only the candidate responders it can use right now (`FOR UPDATE SKIP LOCKED`).
 - **Realtime without polling**: one stream per open workspace; an event only invalidates the providers it affects. The app refetches after a reconnect, so a missed event cannot leave stale data.
 - **App**: cached providers, skeleton loaders, `const` widgets, sliver lists, a hand-painted analytics chart (no chart package), Latin-only Inter fonts (1.3 MB to 175 KB), page transitions kept short.
 - **Web**: WebAssembly build, gzip on the server, inline splash screen. Local Lighthouse (mobile): performance 96, accessibility 100, SEO 100, best practices 81. The best-practices warning comes from Flutter's own `Intl.v8BreakIterator` use and is not in this code.
 
 ### Load test
 
-`relayops_server/test/load/load_test.dart` files reports from many reporters at the same moment, then reads the lists and the dashboard from everyone, and checks that no report is lost and every responder's task counter matches the tasks they hold. It calls the endpoint methods directly against the test database, so it covers server logic and PostgreSQL but not the network.
+`relayops_server/test/load/load_test.dart` measures each call on its own (with the number of database statements it sends, counted from `pg_stat_statements`), then files reports from many reporters at the same moment and reads the lists and the dashboard from everyone. It checks that no report is lost and every responder's task counter matches the tasks they hold. It calls the endpoint methods directly against the test database, so it covers server logic and PostgreSQL but not the network.
 
 ```sh
 cd relayops_server
@@ -126,58 +129,30 @@ docker compose up -d
 RELAYOPS_LOAD=1 dart test test/load --concurrency=1      # LOAD_REPORTERS / LOAD_RESPONDERS change the size
 ```
 
-Result on a development laptop (200 reporters, 30 responders, 200 simultaneous reports; saved in `test/load/last_run.txt`):
+Results on a development laptop (saved in `test/load/last_run.txt`). **Database statements per call, one call at a time:**
 
-| Call                            | Calls | p50 (ms) | p95 (ms) | Max (ms) |
-| ------------------------------- | ----: | -------: | -------: | -------: |
-| createIncident (all at once)    |   200 |     1080 |     1144 |     1147 |
-| listIncidents (reporter)        |   200 |      144 |      157 |      158 |
-| listIncidents (admin, search)   |   100 |      177 |      195 |      197 |
-| dashboardSummary                |   100 |      261 |      269 |      269 |
-| getIncident                     |   100 |      316 |      321 |      321 |
+| Call                          | Before | After |
+| ----------------------------- | -----: | ----: |
+| createIncident                |     30 |    19 |
+| listIncidents                 |      2 |     1 |
+| dashboardSummary              |      6 |     1 |
+| getIncident                   |      5 |     4 |
+| acceptTask                    |     12 |     8 |
+| myTasks                       |      3 |     3 |
 
-All 200 reports were triaged, de-duplicated and assigned in 1.15 seconds, and the counts stayed consistent. These requests all start at the same moment, so each time includes waiting in the database connection queue; one request on its own is much faster.
+**200 reporters, 30 responders, 200 simultaneous reports** (20 originals, 180 merged as duplicates; the same outcome before and after):
 
-## Project layout
+| Call                            | Before p50 (ms) | After p50 (ms) | After p95 (ms) |
+| ------------------------------- | --------------: | -------------: | -------------: |
+| createIncident (all at once)    |            1080 |            501 |            819 |
+| listIncidents (reporter)        |             144 |             55 |             67 |
+| listIncidents (admin, search)   |             177 |             90 |            111 |
+| dashboardSummary                |             261 |            124 |            134 |
+| getIncident                     |             316 |            197 |            220 |
 
-```
-relayops_server/    Serverpod server: endpoints, services, models, migrations, tests
-relayops_client/    Generated client (never edited by hand)
-relayops_flutter/   Flutter app (features/, widgets/, core/)
-PROMPT.md           Specification
-workflow.md         Phase checklist and progress
-```
+All 200 reports were triaged, de-duplicated and assigned in 0.87 seconds (1.15 s before), and the counts stayed consistent. These requests all start at the same moment, so each time includes waiting in the database connection queue; one request on its own takes 1 to 14 ms. Runs vary by about 10 to 15 percent. `getIncident` still sends 4 statements, so it gained little under load.
 
-## Run locally
-
-Needs Flutter 3.44.4 or later and Docker Desktop.
-
-```sh
-cd relayops_server
-docker compose up -d
-dart run bin/main.dart --apply-migrations
-```
-
-The server starts on port 8080 (API) and 8082 (web). On first start it creates the demo workspace.
-
-In a second terminal, with an Android emulator running:
-
-```sh
-cd relayops_flutter
-flutter run --dart-define=SERVER_URL=http://10.0.2.2:8080/
-```
-
-When you sign up against the local server, the email verification code is printed in the server terminal.
-
-To also serve the web build from the server:
-
-```sh
-cd relayops_flutter
-flutter build web --wasm --base-href / --source-maps --dart-define=SERVER_URL=http://localhost:8080/ --output ../relayops_server/web/app
-# then delete relayops_server/web/app/canvaskit (the WebAssembly build loads it from a CDN)
-```
-
-Open http://localhost:8082/.
+On Serverpod Cloud the time a user feels is mostly the network: the project runs in Frankfurt, and a request from India takes 0.5 to 1.6 s before the server code runs. The app hides it with instant (optimistic) taps.
 
 ## Test
 
@@ -211,20 +186,20 @@ The demo passwords are public by design so judges can try the app. Anything crea
 
 ## Known limits (deliberate trade-offs for this version)
 
-- **One server instance.** The live event bus (`session.messages`) and the escalation sweeper run inside the process. That is correct for one instance and is the simplest design that works; it is not yet built for several instances.
+- **Tested with one instance on the cloud plan; built for several.** The sweeper runs under a Postgres advisory lock, so only one instance sweeps at a time (tested with three concurrent sweeps). Live events cross instances once Redis is enabled (`redis.enabled: true`): a message published on one instance reached a subscriber on another in about 8 ms (`test/cluster/redis_test.dart`). Running two full server processes together was not tested.
 - **Events are not durable.** A client that misses an event refetches on reconnect. If the server restarts while a task waits for acceptance, the sweeper (runs every minute) escalates it when the server is back.
 - **Escalation timers on the Starter plan.** Future calls are not available there, so timers inside the server do the job. The server also sleeps when idle, so the first request after a quiet period can take about 16 seconds.
-- **Rate limits are in memory** and per instance.
+- **Rate limits are in memory** and per instance, so with N instances the allowed rate is N times higher.
 - **Rule-based triage.** Keywords, not machine learning. It is predictable and testable, and it handles the vocabulary of the built-in templates only.
 - **Sign-up reveals whether an email is registered**, so the app can say "already registered" instead of silently sending a code. The check is rate limited.
 - **Demo accounts are public.**
 
 ## Next steps and scale plan
 
-1. Shared pub/sub (for example Redis) behind the event bus so several server instances can push to each other's clients.
-2. Durable scheduling for escalation (future calls on a paid plan) instead of in-process timers.
-3. Shared rate limiting across instances.
-4. Shape the SQL for large workspaces: the dashboard averages already run in the database; next, push the visibility rules and the analytics counts into queries instead of reading rows.
-5. Queue assignments per workspace so a burst of reports cannot race for the same responder.
+1. Enable Redis (already supported by the config and the code) when running more than one instance. Live events then reach clients on any instance.
+2. Durable scheduling for escalation (future calls on a paid plan) instead of in-process timers; the sweeper already runs safely on several instances.
+3. Shared rate limiting across instances (in Redis or the database).
+4. Keep counters in a summary table, and move old resolved reports to an archive, so the dashboard costs the same at a million reports.
+5. A read replica for the dashboards and analytics.
 6. Observability: structured logs and metrics, and a load test over the network (the current one calls the endpoints in-process).
 7. More workspace templates, push notifications, and drag and drop on the board.

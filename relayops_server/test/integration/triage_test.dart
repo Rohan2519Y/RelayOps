@@ -1,7 +1,9 @@
+import 'package:serverpod/serverpod.dart' show Constant;
 import 'package:relayops_server/src/generated/protocol.dart';
 import 'package:relayops_server/src/seed/templates.dart';
 import 'package:relayops_server/src/services/incident_sweeper.dart';
 import 'package:relayops_server/src/services/triage_rules.dart';
+import 'package:relayops_server/src/services/triage_service.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -121,4 +123,66 @@ void main() {
       expect((await stored()).status, IncidentStatus.reported);
     });
   });
+
+  withServerpod(
+    'Given several server instances sweeping',
+    (sessionBuilder, endpoints) {
+      tearDown(() async {
+        await Workspace.db.deleteWhere(
+          sessionBuilder.build(),
+          where: (_) => Constant.bool(true),
+        );
+      });
+
+      test('when they sweep at once then only one works', () async {
+        final admin = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            '00000000-0000-4000-a000-000000000002',
+            {},
+          ),
+        );
+        final workspace = await endpoints.workspace.createWorkspace(
+          admin,
+          'Depot',
+          'facility',
+        );
+        final long = DateTime.now().subtract(const Duration(minutes: 5));
+        final incident = await Incident.db.insertRow(
+          sessionBuilder.build(),
+          Incident(
+            workspaceId: workspace.workspaceId,
+            reporterMemberId: workspace.memberId,
+            title: 'Leak',
+            description: 'Water leak',
+            rawText: 'Water leak',
+            requiredSkills: [],
+            photoUrls: [],
+            createdAt: long,
+            updatedAt: long,
+          ),
+        );
+        final session = sessionBuilder.build();
+        var triaged = 0;
+        Future<bool> sweep() => IncidentSweeper.sweep(
+          session,
+          triage: (s, id) async {
+            if (id == incident.id) triaged++;
+            // Slow enough that the other sweeps start while this one runs.
+            await Future<void>.delayed(const Duration(milliseconds: 300));
+            return TriageService.apply(s, id);
+          },
+        );
+
+        final ran = await Future.wait([sweep(), sweep(), sweep()]);
+
+        expect(ran.where((r) => r), hasLength(1));
+        expect(triaged, 1);
+        final stored = await Incident.db.findById(session, incident.id!);
+        expect(stored!.status, IncidentStatus.triaged);
+        // The lock was released: the next sweep runs.
+        expect(await IncidentSweeper.sweep(session), isTrue);
+      });
+    },
+    rollbackDatabase: RollbackDatabase.disabled,
+  );
 }

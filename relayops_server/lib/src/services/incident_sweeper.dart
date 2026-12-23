@@ -8,15 +8,42 @@ import 'triage_service.dart';
 
 /// Picks up reports whose triage or assignment did not finish, and tasks whose
 /// escalation did not run, so nothing is left behind.
+///
+/// Safe with several server instances: each sweep runs under a Postgres
+/// advisory lock, so one instance sweeps at a time and the others skip that
+/// tick instead of repeating the same work.
 class IncidentSweeper {
   static const stuckAfter = Duration(seconds: 60);
   static const maxRetries = 3;
 
+  /// Identifies the sweep to Postgres. Not tied to any row.
+  static const _lockKey = 7301;
+
+  /// Returns false when another instance is sweeping right now.
+  ///
   /// [triage] and [assign] can be replaced in tests to make a step fail.
-  static Future<void> sweep(
+  static Future<bool> sweep(
     Session session, {
     Future<Object?> Function(Session, int) triage = TriageService.apply,
     Future<Object?> Function(Session, int) assign = AssignmentService.assign,
+    DateTime? now,
+  }) => session.db.transaction((transaction) async {
+    // Held until this transaction ends, even if the sweep throws. The work
+    // below uses its own transactions, so nothing it touches is blocked.
+    final rows = await session.db.unsafeQuery(
+      'SELECT pg_try_advisory_xact_lock(@key) AS got',
+      parameters: QueryParameters.named({'key': _lockKey}),
+      transaction: transaction,
+    );
+    if (rows.first.toColumnMap()['got'] != true) return false;
+    await _sweepOnce(session, triage: triage, assign: assign, now: now);
+    return true;
+  });
+
+  static Future<void> _sweepOnce(
+    Session session, {
+    required Future<Object?> Function(Session, int) triage,
+    required Future<Object?> Function(Session, int) assign,
     DateTime? now,
   }) async {
     final time = now ?? DateTime.now();

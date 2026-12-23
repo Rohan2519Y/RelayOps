@@ -1,0 +1,14 @@
+### A workspace and the first screen of the caller's role, in one response.
+### Fields for other roles stay null.
+class: WorkspaceHome
+fields:
+  summary: WorkspaceSummary
+  ### The newest incidents the caller may see (admins and reporters).
+  incidents: List<Incident>?
+  ### Admins only.
+  dashboard: DashboardSummary?
+  metadata: WorkspaceMetadata?
+  ### Responders only: open tasks, own profile and the zone names.
+  tasks: List<TaskItem>?
+  profile: MemberInfo?
+  zones: List<String>?

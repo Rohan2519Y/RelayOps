@@ -47,6 +47,14 @@ sessionLogs:
   consoleEnabled: true
   consoleLogFormat: text # Defaults to "json", options are "text" or "json"
 
+# Several server instances: turn this on so a live update reaches clients
+# connected to any instance (the channels already use MessageScope.auto).
+# Run Redis with `docker compose --profile cluster up -d redis`.
+redis:
+  enabled: false
+  host: localhost
+  port: 8091
+
 #futureCall:
 #  enabled: true # Defaults to true, set to false to disable scheduling and running future calls
 #  executionEnabled: true # Defaults to true

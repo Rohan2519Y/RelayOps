@@ -1489,6 +1489,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['workspaceId'],
                   ),
         ),
+        'openWorkspace': _is.MethodConnector(
+          name: 'openWorkspace',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['workspace'] as _i9dwb32i.WorkspaceEndpoint)
+                  .openWorkspace(
+                    session,
+                    params['workspaceId'],
+                  ),
+        ),
         'regenerateInviteCode': _is.MethodConnector(
           name: 'regenerateInviteCode',
           params: {

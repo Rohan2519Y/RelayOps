@@ -48,6 +48,7 @@ import 'timeline_entry.dart' as _ix34kgp9;
 import 'timeline_event.dart' as _iw7o5fvf;
 import 'triage_source.dart' as _i68t2ij0;
 import 'workspace_event.dart' as _i5az5jdc;
+import 'workspace_home.dart' as _if798o26;
 import 'workspace_member.dart' as _iidcmvkk;
 import 'workspace_metadata.dart' as _ijidmruf;
 import 'workspace_summary.dart' as _igsz6by5;
@@ -78,6 +79,7 @@ export 'timeline_entry.dart';
 export 'timeline_event.dart';
 export 'triage_source.dart';
 export 'workspace_event.dart';
+export 'workspace_home.dart';
 export 'workspace_member.dart';
 export 'workspace_metadata.dart';
 export 'workspace_summary.dart';
@@ -123,6 +125,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iw7o5fvf.TimelineEvent>,
           _isc.getType<_i68t2ij0.TriageSource>,
           _isc.getType<_i5az5jdc.WorkspaceEvent>,
+          _isc.getType<_if798o26.WorkspaceHome>,
           _isc.getType<_iidcmvkk.WorkspaceMember>,
           _isc.getType<_ijidmruf.WorkspaceMetadata>,
           _isc.getType<_igsz6by5.WorkspaceSummary>,
@@ -153,6 +156,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_iw7o5fvf.TimelineEvent?>,
           _isc.getType<_i68t2ij0.TriageSource?>,
           _isc.getType<_i5az5jdc.WorkspaceEvent?>,
+          _isc.getType<_if798o26.WorkspaceHome?>,
           _isc.getType<_iidcmvkk.WorkspaceMember?>,
           _isc.getType<_ijidmruf.WorkspaceMetadata?>,
           _isc.getType<_igsz6by5.WorkspaceSummary?>,
@@ -161,6 +165,11 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_inpqfg19.NamedCount>>,
           _isc.getType<List<String>>,
           _isc.getType<List<_ix34kgp9.TimelineEntry>>,
+          _isc.getType<List<_iy4wsyyx.Incident>>,
+          _isc.getType<List<_iy4wsyyx.Incident>?>,
+          _isc.getType<List<_ipfn5bj7.TaskItem>>,
+          _isc.getType<List<_ipfn5bj7.TaskItem>?>,
+          _isc.getType<List<String>?>,
           _isc.getType<List<_i2sxqylm.Option>>,
           _isc.getType<List<_i4ygw5nf.Candidate>>,
           _isc.getType<List<String>>,
@@ -200,6 +209,7 @@ class Protocol extends _isc.SerializationManager
           'TimelineEvent',
           'TriageSource',
           'WorkspaceEvent',
+          'WorkspaceHome',
           'WorkspaceMember',
           'WorkspaceMetadata',
           'WorkspaceSummary',
@@ -309,6 +319,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _i5az5jdc.WorkspaceEvent) {
       return _i5az5jdc.WorkspaceEvent.fromJson(data) as T;
     }
+    if (t == _if798o26.WorkspaceHome) {
+      return _if798o26.WorkspaceHome.fromJson(data) as T;
+    }
     if (t == _iidcmvkk.WorkspaceMember) {
       return _iidcmvkk.WorkspaceMember.fromJson(data) as T;
     }
@@ -408,6 +421,10 @@ class Protocol extends _isc.SerializationManager
       return (data != null ? _i5az5jdc.WorkspaceEvent.fromJson(data) : null)
           as T;
     }
+    if (t == _isc.getType<_if798o26.WorkspaceHome?>()) {
+      return (data != null ? _if798o26.WorkspaceHome.fromJson(data) : null)
+          as T;
+    }
     if (t == _isc.getType<_iidcmvkk.WorkspaceMember?>()) {
       return (data != null ? _iidcmvkk.WorkspaceMember.fromJson(data) : null)
           as T;
@@ -442,6 +459,40 @@ class Protocol extends _isc.SerializationManager
       return (data as List)
               .map((e) => deserialize<_ix34kgp9.TimelineEntry>(e))
               .toList()
+          as T;
+    }
+    if (t == List<_iy4wsyyx.Incident>) {
+      return (data as List)
+              .map((e) => deserialize<_iy4wsyyx.Incident>(e))
+              .toList()
+          as T;
+    }
+    if (t == _isc.getType<List<_iy4wsyyx.Incident>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_iy4wsyyx.Incident>(e))
+                    .toList()
+              : null)
+          as T;
+    }
+    if (t == List<_ipfn5bj7.TaskItem>) {
+      return (data as List)
+              .map((e) => deserialize<_ipfn5bj7.TaskItem>(e))
+              .toList()
+          as T;
+    }
+    if (t == _isc.getType<List<_ipfn5bj7.TaskItem>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_ipfn5bj7.TaskItem>(e))
+                    .toList()
+              : null)
+          as T;
+    }
+    if (t == _isc.getType<List<String>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<String>(e)).toList()
+              : null)
           as T;
     }
     if (t == List<_i2sxqylm.Option>) {
@@ -524,6 +575,7 @@ class Protocol extends _isc.SerializationManager
       _iw7o5fvf.TimelineEvent => 'TimelineEvent',
       _i68t2ij0.TriageSource => 'TriageSource',
       _i5az5jdc.WorkspaceEvent => 'WorkspaceEvent',
+      _if798o26.WorkspaceHome => 'WorkspaceHome',
       _iidcmvkk.WorkspaceMember => 'WorkspaceMember',
       _ijidmruf.WorkspaceMetadata => 'WorkspaceMetadata',
       _igsz6by5.WorkspaceSummary => 'WorkspaceSummary',
@@ -594,6 +646,8 @@ class Protocol extends _isc.SerializationManager
         return 'TriageSource';
       case _i5az5jdc.WorkspaceEvent():
         return 'WorkspaceEvent';
+      case _if798o26.WorkspaceHome():
+        return 'WorkspaceHome';
       case _iidcmvkk.WorkspaceMember():
         return 'WorkspaceMember';
       case _ijidmruf.WorkspaceMetadata():
@@ -701,6 +755,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'WorkspaceEvent') {
       return deserialize<_i5az5jdc.WorkspaceEvent>(data['data']);
+    }
+    if (dataClassName == 'WorkspaceHome') {
+      return deserialize<_if798o26.WorkspaceHome>(data['data']);
     }
     if (dataClassName == 'WorkspaceMember') {
       return deserialize<_iidcmvkk.WorkspaceMember>(data['data']);

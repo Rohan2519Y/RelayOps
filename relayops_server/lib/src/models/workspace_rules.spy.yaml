@@ -1,0 +1,9 @@
+### A workspace's active categories, zones and skills, as one object so the
+### server can cache it (they are only written when a workspace is created).
+### Server only: never sent to the app.
+class: WorkspaceRules
+serverOnly: true
+fields:
+  categories: List<Category>
+  zones: List<Zone>
+  skills: List<SkillDef>

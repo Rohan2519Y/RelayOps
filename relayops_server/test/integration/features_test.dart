@@ -26,6 +26,47 @@ void main() {
       beforeId: beforeId,
     );
 
+    test(
+      'when opening a workspace then each role gets its first screen',
+      () async {
+        final worker = await team.responder(zone: 'Rooftop');
+        final incident = await team.report(
+          'Lobby',
+          'Water leaking from the ceiling',
+        );
+
+        final admin = await endpoints.workspace.openWorkspace(
+          team.admin.session,
+          team.workspaceId,
+        );
+        expect(admin.summary.role, MemberRole.admin);
+        expect(admin.incidents!.map((i) => i.id), [incident.id]);
+        expect(admin.dashboard, isNotNull);
+        expect(admin.metadata, isNotNull);
+        expect(admin.tasks, isNull);
+
+        final reporter = await endpoints.workspace.openWorkspace(
+          team.reporter.session,
+          team.workspaceId,
+        );
+        expect(reporter.summary.role, MemberRole.reporter);
+        expect(reporter.incidents!.map((i) => i.id), [incident.id]);
+        expect(reporter.dashboard, isNull);
+        expect(reporter.tasks, isNull);
+
+        final responder = await endpoints.workspace.openWorkspace(
+          worker.session,
+          team.workspaceId,
+        );
+        expect(responder.summary.role, MemberRole.responder);
+        expect(responder.tasks, isNotNull);
+        expect(responder.profile, isNotNull);
+        expect(responder.zones, isNotEmpty);
+        expect(responder.incidents, isNull);
+        expect(responder.dashboard, isNull);
+      },
+    );
+
     test('when searching then only matching reports come back', () async {
       final leak = await team.report('Lobby', 'Water leaking from the ceiling');
       await team.report('Parking', 'Broken lamp near gate 100%');
@@ -177,6 +218,19 @@ void main() {
 
         final worker = await team.responder();
         final id = (await team.report()).id!;
+        // Nobody can do electrical work, so this one waits for an admin.
+        final waiting = await team.report(
+          'Parking',
+          'Fire and smoke from the electrical panel',
+        );
+        final open = await summary();
+        expect(open.open, 2);
+        expect(open.toVerify, 0);
+        expect(waiting.needsManualAssignment, isTrue);
+        expect(waiting.priority, Priority.critical);
+        expect(open.needsAssignment, 1);
+        expect(open.critical, 1);
+
         final task = (await team.taskOf(worker)).task.id!;
         await endpoints.task.acceptTask(worker.session, ws, task);
         await endpoints.task.startTask(worker.session, ws, task);
@@ -184,6 +238,8 @@ void main() {
         await endpoints.task.resolveTask(worker.session, ws, task, 'Fixed it');
 
         final after = await summary();
+        expect(after.open, 1);
+        expect(after.toVerify, 1);
         expect(after.averageAssignSeconds, inInclusiveRange(0, 60));
         expect(after.averageResolveSeconds, inInclusiveRange(0, 60));
         expect(after.toVerify, 1);
@@ -205,6 +261,77 @@ void main() {
         throwsRelay(RelayErrorCode.forbidden),
       );
     });
+
+    test(
+      'when a report is resolved then analytics count it per day and responder',
+      () async {
+        final worker = await team.responder(zone: 'Lobby');
+        final leak = await team.report(
+          'Lobby',
+          'Water leaking from the ceiling',
+        );
+        await team.report('Parking', 'Broken lamp near the gate');
+        final task = (await team.taskOf(worker)).task.id!;
+        final ws = team.workspaceId;
+        await endpoints.task.acceptTask(worker.session, ws, task);
+        await endpoints.task.startTask(worker.session, ws, task);
+        await team.addProof(worker, leak.id!);
+        await endpoints.task.resolveTask(worker.session, ws, task, 'Fixed it');
+
+        final summary = await endpoints.admin.analytics(
+          team.admin.session,
+          ws,
+          7,
+        );
+
+        expect(summary.reported, 2);
+        expect(summary.resolved, 1);
+        expect(summary.days.last.reported, 2);
+        expect(summary.days.last.resolved, 1);
+        expect(summary.days.take(6).every((d) => d.reported == 0), isTrue);
+        expect(summary.averageResolveSeconds, isNotNull);
+        expect(summary.averageResolveSeconds, lessThan(60));
+        expect(summary.responders, hasLength(1));
+        expect(summary.responders.single.count, 1);
+        expect(
+          summary.categories.map((c) => c.count).fold(0, (a, b) => a + b),
+          2,
+        );
+      },
+    );
+
+    test(
+      'when a cached admin is demoted then the next admin call is refused',
+      () async {
+        final ws = team.workspaceId;
+        final person = await team.join();
+        await endpoints.member.updateMemberRole(
+          team.admin.session,
+          ws,
+          person.id,
+          MemberRole.admin,
+        );
+        // Puts the admin membership in the server cache.
+        await endpoints.admin.dashboardSummary(person.session, ws);
+        await endpoints.admin.dashboardSummary(person.session, ws);
+
+        await endpoints.member.updateMemberRole(
+          team.admin.session,
+          ws,
+          person.id,
+          MemberRole.reporter,
+        );
+
+        await expectLater(
+          endpoints.admin.dashboardSummary(person.session, ws),
+          throwsRelay(RelayErrorCode.forbidden),
+        );
+        expect(
+          (await endpoints.member.myProfile(person.session, ws)).role,
+          MemberRole.reporter,
+        );
+      },
+    );
 
     test('when asking for analytics then admins see the counts', () async {
       await team.report('Lobby', 'Water leaking from the ceiling');

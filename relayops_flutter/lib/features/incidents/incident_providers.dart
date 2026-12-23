@@ -69,6 +69,15 @@ class IncidentListNotifier extends AsyncNotifier<IncidentPage> {
     ref.watch(authUserIdProvider);
     // A live refresh keeps as many rows as are already on screen.
     final shown = state.value?.items.length ?? 0;
+    // The first page of the unfiltered list came with the workspace.
+    final first = shown == 0 && query == allIncidents(query.workspaceId)
+        ? takeFirstScreen(query.workspaceId, 'incidents', (h) => h.incidents)
+        : null;
+    if (first != null) {
+      return ref.cached(
+        Future.value((items: first, hasMore: first.length == _pageSize)),
+      );
+    }
     return ref.cached(
       _fetch(limit: min(max(shown, _pageSize), _maxPageSize)),
     );
@@ -124,5 +133,12 @@ final zonesProvider = FutureProvider.autoDispose.family<List<String>, int>((
   workspaceId,
 ) {
   ref.watch(authUserIdProvider);
-  return ref.cached(client.incident.listZones(workspaceId));
+  return ref.cached(
+    firstScreenOr(
+      workspaceId,
+      'zones',
+      (home) => home.zones,
+      () => client.incident.listZones(workspaceId),
+    ),
+  );
 });

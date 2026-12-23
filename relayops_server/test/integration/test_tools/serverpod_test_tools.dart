@@ -35,6 +35,7 @@ import 'package:relayops_server/src/generated/priority.dart' as _ij4sklu5;
 import 'package:relayops_server/src/generated/task_item.dart' as _iw162oxf;
 import 'package:relayops_server/src/generated/workspace_event.dart'
     as _iplrp09x;
+import 'package:relayops_server/src/generated/workspace_home.dart' as _izo6c3gf;
 import 'package:relayops_server/src/generated/workspace_metadata.dart'
     as _iqsfqidf;
 import 'package:relayops_server/src/generated/workspace_summary.dart'
@@ -2121,6 +2122,37 @@ class _WorkspaceEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_ipsybhvq.WorkspaceSummary>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_izo6c3gf.WorkspaceHome> openWorkspace(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'workspace',
+            method: 'openWorkspace',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'workspace',
+          methodName: 'openWorkspace',
+          parameters: _ist.testObjectToJson({'workspaceId': workspaceId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_izo6c3gf.WorkspaceHome>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

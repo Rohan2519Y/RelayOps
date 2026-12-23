@@ -4,6 +4,7 @@ import '../generated/protocol.dart';
 import '../services/assignment_rules.dart';
 import '../services/assignment_service.dart';
 import '../services/event_bus.dart';
+import '../services/server_cache.dart';
 import '../services/incident_state_machine.dart';
 import '../services/task_service.dart';
 import '../seed/demo_seed.dart';
@@ -29,47 +30,29 @@ class AdminEndpoint extends Endpoint {
     int workspaceId,
   ) async {
     await _requireAdmin(session, workspaceId);
-    const openStatuses = {
-      IncidentStatus.reported,
-      IncidentStatus.triaged,
-      IncidentStatus.assigned,
-      IncidentStatus.accepted,
-      IncidentStatus.inProgress,
-    };
-    Future<int> count(Expression Function(IncidentTable t) where) =>
-        Incident.db.count(
-          session,
-          where: (t) => t.workspaceId.equals(workspaceId) & where(t),
-        );
-
-    final (open, critical, unassigned, toVerify) = await (
-      count(
-        (t) => t.status.inSet(openStatuses) & t.duplicateOfId.equals(null),
-      ),
-      count(
-        (t) =>
-            t.status.inSet(openStatuses) &
-            t.duplicateOfId.equals(null) &
-            t.priority.equals(Priority.critical),
-      ),
-      count(
-        (t) =>
-            t.status.equals(IncidentStatus.triaged) &
-            t.needsManualAssignment.equals(true),
-      ),
-      count((t) => t.status.equals(IncidentStatus.resolved)),
-    ).wait;
-
-    // The averages are worked out by the database over the newest reports, so
-    // no rows travel to the server however large the workspace is.
+    // One query: the counts in one pass over the open and resolved reports
+    // (the workspace and status index), and the averages over the newest
+    // reports. No rows travel to the server however large the workspace is.
     final averages = await session.db.unsafeQuery(
       '''
       WITH recent AS (
         SELECT id, "createdAt", "resolvedAt" FROM incident
         WHERE "workspaceId" = @workspace
         ORDER BY id DESC LIMIT @limit
+      ), counts AS (
+        SELECT
+          count(*) FILTER (WHERE status = ANY(@open) AND "duplicateOfId" IS NULL)
+            AS open,
+          count(*) FILTER (WHERE status = ANY(@open) AND "duplicateOfId" IS NULL
+            AND priority = 'critical') AS critical,
+          count(*) FILTER (WHERE status = 'triaged' AND "needsManualAssignment")
+            AS unassigned,
+          count(*) FILTER (WHERE status = 'resolved') AS to_verify
+        FROM incident
+        WHERE "workspaceId" = @workspace
+          AND status = ANY(@open || ARRAY['resolved'])
       )
-      SELECT
+      SELECT counts.*,
         (SELECT avg(extract(epoch FROM (first_task.at - recent."createdAt")))::float8
            FROM recent JOIN (
              SELECT "incidentId", min("assignedAt") AS at FROM task
@@ -78,10 +61,21 @@ class AdminEndpoint extends Endpoint {
            ) first_task ON first_task."incidentId" = recent.id) AS assign_seconds,
         (SELECT avg(extract(epoch FROM ("resolvedAt" - "createdAt")))::float8
            FROM recent WHERE "resolvedAt" IS NOT NULL) AS resolve_seconds
+      FROM counts
       ''',
       parameters: QueryParameters.named({
         'workspace': workspaceId,
         'limit': _averageOver,
+        'open': [
+          for (final status in const [
+            IncidentStatus.reported,
+            IncidentStatus.triaged,
+            IncidentStatus.assigned,
+            IncidentStatus.accepted,
+            IncidentStatus.inProgress,
+          ])
+            status.name,
+        ],
       }),
     );
     int? seconds(Object? value) =>
@@ -89,10 +83,10 @@ class AdminEndpoint extends Endpoint {
     final row = averages.first.toColumnMap();
 
     return DashboardSummary(
-      open: open,
-      critical: critical,
-      needsAssignment: unassigned,
-      toVerify: toVerify,
+      open: row['open'] as int,
+      critical: row['critical'] as int,
+      needsAssignment: row['unassigned'] as int,
+      toVerify: row['to_verify'] as int,
       averageAssignSeconds: seconds(row['assign_seconds']),
       averageResolveSeconds: seconds(row['resolve_seconds']),
     );
@@ -116,6 +110,8 @@ class AdminEndpoint extends Endpoint {
     }
     _resetLimiter.acquire('${session.authenticated?.userIdentifier}');
     await DemoSeed.reset(session, workspaceId);
+    // The reset rewrites members in bulk.
+    await ServerCache.clearAll(session);
     await EventBus.publish(
       session,
       WorkspaceEvent(eventType: 'demo_reset', workspaceId: workspaceId),
@@ -127,31 +123,15 @@ class AdminEndpoint extends Endpoint {
     int workspaceId,
   ) async {
     await _requireAdmin(session, workspaceId);
-    final (categories, zones, skills) = await (
-      Category.db.find(
-        session,
-        where: (t) =>
-            t.workspaceId.equals(workspaceId) & t.isActive.equals(true),
-        orderBy: (t) => t.id,
-      ),
-      Zone.db.find(
-        session,
-        where: (t) =>
-            t.workspaceId.equals(workspaceId) & t.isActive.equals(true),
-        orderBy: (t) => t.name,
-      ),
-      SkillDef.db.find(
-        session,
-        where: (t) => t.workspaceId.equals(workspaceId),
-        orderBy: (t) => t.id,
-      ),
-    ).wait;
+    final rules = await ServerCache.rules(session, workspaceId);
     return WorkspaceMetadata(
       categories: [
-        for (final c in categories) Option(key: c.key, label: c.label),
+        for (final c in rules.categories) Option(key: c.key, label: c.label),
       ],
-      zones: [for (final z in zones) z.name],
-      skills: [for (final s in skills) Option(key: s.key, label: s.label)],
+      zones: [for (final z in rules.zones) z.name],
+      skills: [
+        for (final s in rules.skills) Option(key: s.key, label: s.label),
+      ],
     );
   }
 
@@ -365,75 +345,73 @@ class AdminEndpoint extends Endpoint {
     final today = DateTime.utc(now.year, now.month, now.day);
     final since = today.subtract(Duration(days: span - 1));
 
-    // Reported in the window, or resolved in it. Capped so a busy workspace
-    // cannot make this slow.
-    final incidents = await Incident.db.find(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) &
-          ((t.createdAt >= since) | (t.resolvedAt >= since)),
-      orderBy: (t) => t.id.desc(),
-      limit: 2000,
+    // Everything is counted in Postgres in one query, so the cost does not
+    // grow with the rows in the window and no rows are read into Dart.
+    final rows = await session.db.unsafeQuery(
+      '''
+      WITH win AS (
+        SELECT id, "createdAt", "resolvedAt", "categoryKey" FROM incident
+        WHERE "workspaceId" = @workspace
+          AND ("createdAt" >= @since OR "resolvedAt" >= @since)
+      )
+      SELECT 'reported' AS kind, date_trunc('day', "createdAt") AS day,
+             NULL::text AS name, count(*) AS n, NULL::float8 AS seconds
+      FROM win WHERE "createdAt" >= @since GROUP BY 2
+      UNION ALL
+      SELECT 'resolved', date_trunc('day', "resolvedAt"), NULL, count(*),
+             sum(extract(epoch FROM "resolvedAt" - "createdAt"))::float8
+      FROM win WHERE "resolvedAt" >= @since GROUP BY 2
+      UNION ALL
+      SELECT 'category', NULL, "categoryKey", count(*), NULL
+      FROM win WHERE "createdAt" >= @since AND "categoryKey" IS NOT NULL
+      GROUP BY 3
+      UNION ALL
+      SELECT 'responder', NULL, m."displayName", count(*), NULL
+      FROM win
+      JOIN task t ON t."incidentId" = win.id AND t."workspaceId" = @workspace
+        AND t.status = 'completed'
+      JOIN workspace_member m ON m.id = t."assigneeMemberId"
+      WHERE win."resolvedAt" >= @since
+      GROUP BY m.id, m."displayName"
+      ''',
+      parameters: QueryParameters.named({
+        'workspace': workspaceId,
+        'since': since,
+      }),
     );
-    DateTime dayOf(DateTime time) {
-      final utc = time.toUtc();
-      return DateTime.utc(utc.year, utc.month, utc.day);
-    }
-
     final reported = <DateTime, int>{};
     final resolved = <DateTime, int>{};
     final categories = <String, int>{};
-    final resolveTimes = <Duration>[];
-    final resolvedIds = <int>{};
+    final byResponder = <String, int>{};
     var reportedTotal = 0;
     var resolvedTotal = 0;
-    for (final incident in incidents) {
-      if (!incident.createdAt.toUtc().isBefore(since)) {
-        reported.update(
-          dayOf(incident.createdAt),
-          (n) => n + 1,
-          ifAbsent: () => 1,
-        );
-        reportedTotal++;
-        if (incident.categoryKey case final key?) {
-          categories.update(key, (n) => n + 1, ifAbsent: () => 1);
-        }
+    var resolveSeconds = 0.0;
+    for (final row in rows) {
+      final map = row.toColumnMap();
+      final n = map['n'] as int;
+      DateTime day() {
+        final d = (map['day'] as DateTime);
+        return DateTime.utc(d.year, d.month, d.day);
       }
-      final at = incident.resolvedAt;
-      if (at != null && !at.toUtc().isBefore(since)) {
-        resolved.update(dayOf(at), (n) => n + 1, ifAbsent: () => 1);
-        resolvedTotal++;
-        resolvedIds.add(incident.id!);
-        resolveTimes.add(at.difference(incident.createdAt));
-      }
-    }
 
-    final byResponder = <int, int>{};
-    if (resolvedIds.isNotEmpty) {
-      final tasks = await Task.db.find(
-        session,
-        where: (t) =>
-            t.workspaceId.equals(workspaceId) &
-            t.incidentId.inSet(resolvedIds) &
-            t.status.equals(TaskStatus.completed),
-      );
-      for (final task in tasks) {
-        byResponder.update(
-          task.assigneeMemberId,
-          (n) => n + 1,
-          ifAbsent: () => 1,
-        );
+      switch (map['kind']) {
+        case 'reported':
+          reported[day()] = n;
+          reportedTotal += n;
+        case 'resolved':
+          resolved[day()] = n;
+          resolvedTotal += n;
+          resolveSeconds += map['seconds'] as double;
+        case 'category':
+          categories[map['name'] as String] = n;
+        case 'responder':
+          byResponder.update(
+            map['name'] as String,
+            (old) => old + n,
+            ifAbsent: () => n,
+          );
       }
     }
-    final people = byResponder.isEmpty
-        ? <WorkspaceMember>[]
-        : await WorkspaceMember.db.find(
-            session,
-            where: (t) =>
-                t.workspaceId.equals(workspaceId) &
-                t.id.inSet(byResponder.keys.toSet()),
-          );
-    final names = {for (final p in people) p.id!: p.displayName};
 
     List<NamedCount> top(Map<String, int> counts) {
       final entries = counts.entries.toList()
@@ -454,15 +432,12 @@ class AdminEndpoint extends Endpoint {
           ),
       ],
       categories: top(categories),
-      responders: top({
-        for (final e in byResponder.entries) names[e.key] ?? 'Member': e.value,
-      }),
+      responders: top(byResponder),
       reported: reportedTotal,
       resolved: resolvedTotal,
-      averageResolveSeconds: resolveTimes.isEmpty
+      averageResolveSeconds: resolvedTotal == 0
           ? null
-          : resolveTimes.fold(0, (sum, d) => sum + d.inSeconds) ~/
-                resolveTimes.length,
+          : resolveSeconds ~/ resolvedTotal,
     );
   }
 
