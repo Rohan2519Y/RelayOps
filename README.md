@@ -152,7 +152,12 @@ Results on a development laptop (saved in `test/load/last_run.txt`). **Database 
 
 All 200 reports were triaged, de-duplicated and assigned in 0.87 seconds (1.15 s before), and the counts stayed consistent. These requests all start at the same moment, so each time includes waiting in the database connection queue; one request on its own takes 1 to 14 ms. Runs vary by about 10 to 15 percent. `getIncident` still sends 4 statements, so it gained little under load.
 
-On Serverpod Cloud the time a user feels is mostly the network: the project runs in Frankfurt, and a request from India takes 0.5 to 1.6 s before the server code runs. The app hides it with instant (optimistic) taps.
+On Serverpod Cloud the time a user feels is mostly the network. The project runs in Frankfurt, the only region offered. From India the edge is 31 ms away, but every request, and even a ping on an open WebSocket, takes about 400 ms to come back, and roughly 1 in 10 to 1 in 4 takes about 1.5 s. Our handlers take 1 to 14 ms of that. A WebSocket does not beat it. The app works around it instead:
+
+- **Instant taps**: buttons change the screen at once and save in the background.
+- **Instant screens**: opening a report shows what the list already had, and the details of the first reports on a list are loaded a moment after the list shows.
+- **One request to open a workspace** instead of two after another.
+- **Slow reads are tried twice** (`HedgedClient`): a read still waiting after 550 ms is sent again and the first answer wins. Measured on the live server over 120 reads: mean 492 to 461 ms, 90th percentile 483 to 466 ms; of 8 retried reads, 4 finished in 0.6 to 1.05 s instead of about 1.5 s and 4 were still slow, because a slow spell often hits both tries. Only reads are repeated.
 
 ## Test
 

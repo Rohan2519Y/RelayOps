@@ -248,3 +248,13 @@ Not measured on the phone or on the cloud: the saving from `openWorkspace` (one 
 - [X] README: before/after tables, performance choices, scale path
 - [X] One deploy (23 December): cloud build and rollout succeeded, logs clean; the live `openWorkspace` answers for admin, responder and reporter (about 0.45-0.9 s typical against 0.9-2.0 s for the two calls it replaces; the platform's own delay varies from 0.5 to 1.6 s). The new web app was not clicked through in a browser
 - Not tested: two full server processes running together; more than one instance on Serverpod Cloud (the Starter plan runs one)
+
+## Waiting on the network (23 December)
+
+Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 ms, but every request (and a ping on an open WebSocket) takes about 400-430 ms, and some take about 1.5 s with no new connection. Handlers take 1-14 ms. So the wait is the platform's path to Frankfurt, which cannot be changed from the code; a WebSocket gives no gain.
+
+- [X] Screens open at once from the list's data (already built for lists, tasks and the board; added for a report just filed)
+- [X] Details of the first 3 reports on the plain list (2 on a responder's task list) load 0.4 s after the list shows; ones already loaded are skipped, failures ignored; unit tests
+- [X] `HedgedClient`: a read still waiting after 550 ms is sent again, first answer wins, a failed read is tried once more; writes and photos never repeated; 6 unit tests. Live result over 120 reads: mean 492 to 461 ms, p90 483 to 466 ms; 4 of 8 retried reads escaped the 1.5 s spike
+- [X] Deployed 23 December (rollout succeeded, live bundle matches the build, logs clean). Not tried in a running app or on the phone (unit tests, analyzer and live API checks only)
+

@@ -73,7 +73,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       if (!mounted) return;
       ref.invalidate(incidentListProvider);
       if (photoFailed) showMessage(context, Strings.photoFailed);
-      context.go(Routes.incident(workspaceId, incident.id!));
+      context.go(Routes.incident(workspaceId, incident.id!), extra: incident);
     } catch (error) {
       if (!mounted) return;
       setState(() => _busy = false);

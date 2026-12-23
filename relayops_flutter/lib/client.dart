@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:relayops_client/relayops_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:serverpod_flutter/serverpod_flutter.dart';
+
+import 'core/hedged_client.dart';
 
 // When you are running the app on a physical device, you need to set the
 // server URL to the IP address of your computer. You can find the IP
@@ -36,6 +39,8 @@ Future<void> initializeClient() async {
           await serverUrl,
           // A sleeping cloud server can take longer than the default to wake.
           connectionTimeout: const Duration(seconds: 40),
+          // Reads that are slow get a second try (see HedgedClient).
+          httpClientOverride: HedgedClient(http.Client()),
         )
         ..connectivityMonitor = FlutterConnectivityMonitor()
         ..authSessionManager = FlutterAuthSessionManager();

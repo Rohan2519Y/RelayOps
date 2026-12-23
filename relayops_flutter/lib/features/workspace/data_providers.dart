@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:relayops_client/relayops_client.dart';
 
 import '../../core/cache.dart';
 import '../../client.dart';
+import '../incidents/incident_providers.dart';
 import 'workspace_providers.dart';
 
 /// The signed-in member's own settings in a workspace.
@@ -28,11 +31,21 @@ final myTasksProvider = FutureProvider.autoDispose
       ref.watch(authUserIdProvider);
       Future<List<TaskItem>> load() =>
           client.task.myTasks(query.workspaceId, history: query.history);
-      return ref.cached(
-        query.history
-            ? load()
-            : firstScreenOr(query.workspaceId, 'tasks', (h) => h.tasks, load),
-      );
+      final tasks = query.history
+          ? load()
+          : firstScreenOr(query.workspaceId, 'tasks', (h) => h.tasks, load);
+      if (!query.history) {
+        // The next thing a responder does is open their first task.
+        unawaited(
+          tasks.then<void>(
+            (items) => prefetchIncidents(ref, [
+              for (final item in items) item.incident,
+            ], count: 2),
+            onError: (Object _) {},
+          ),
+        );
+      }
+      return ref.cached(tasks);
     });
 
 final dashboardProvider = FutureProvider.autoDispose

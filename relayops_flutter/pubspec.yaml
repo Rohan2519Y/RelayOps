@@ -31,6 +31,8 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.1
+  # The type Serverpod's client takes to send requests (httpClientOverride).
+  http: ^1.2.0
   image_picker: ^1.2.4
   relayops_client:
     path: ../relayops_client

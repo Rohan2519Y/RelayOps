@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -9,6 +10,29 @@ import '../../client.dart';
 import '../workspace/workspace_providers.dart';
 
 typedef IncidentPage = ({List<Incident> items, bool hasMore});
+
+/// Loads the details of the first few reports on a list a moment after the
+/// list shows, so opening one shows everything at once instead of waiting a
+/// round trip. A report already loaded is left alone, and a failure is ignored:
+/// the screen asks again when it opens.
+void prefetchIncidents(Ref ref, Iterable<Incident> items, {int count = 3}) {
+  Timer(const Duration(milliseconds: 400), () {
+    if (!ref.mounted) return;
+    for (final incident in items.take(count)) {
+      final provider = incidentProvider((
+        workspaceId: incident.workspaceId,
+        incidentId: incident.id!,
+      ));
+      if (ref.read(provider.exists)) continue;
+      // Held until it loads, so it is not dropped half way.
+      final hold = ref.listen(provider, (_, _) {});
+      ref
+          .read(provider.future)
+          .then<void>((_) {}, onError: (Object _) {})
+          .whenComplete(hold.close);
+    }
+  });
+}
 
 /// Which incidents to list. The filters are for the admin dashboard.
 typedef IncidentQuery = ({
@@ -73,14 +97,20 @@ class IncidentListNotifier extends AsyncNotifier<IncidentPage> {
     final first = shown == 0 && query == allIncidents(query.workspaceId)
         ? takeFirstScreen(query.workspaceId, 'incidents', (h) => h.incidents)
         : null;
-    if (first != null) {
-      return ref.cached(
-        Future.value((items: first, hasMore: first.length == _pageSize)),
+    final page = first != null
+        ? Future.value((items: first, hasMore: first.length == _pageSize))
+        : _fetch(limit: min(max(shown, _pageSize), _maxPageSize));
+    // The plain list is where people tap through to a report. Not the board
+    // columns or search results, which would load many at a time.
+    if (query == allIncidents(query.workspaceId)) {
+      unawaited(
+        page.then<void>(
+          (loaded) => prefetchIncidents(ref, loaded.items),
+          onError: (Object _) {},
+        ),
       );
     }
-    return ref.cached(
-      _fetch(limit: min(max(shown, _pageSize), _maxPageSize)),
-    );
+    return ref.cached(page);
   }
 
   Future<void> loadMore() async {
