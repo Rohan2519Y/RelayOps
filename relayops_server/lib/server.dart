@@ -7,6 +7,7 @@ import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 import 'src/generated/serverpod.dart';
 import 'src/seed/demo_seed.dart';
 import 'src/services/scheduler.dart';
+import 'src/services/server_cache.dart';
 import 'src/web/compression.dart';
 
 /// The starting point of the Serverpod server.
@@ -61,6 +62,9 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+
+  // Hears from other instances when a cached entry is out of date.
+  await ServerCache.listen(pod);
 
   // Retries reports whose triage did not finish and tasks left unaccepted.
   await Scheduler.start(pod);

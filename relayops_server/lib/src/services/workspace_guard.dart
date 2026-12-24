@@ -57,11 +57,13 @@ class WorkspaceGuard {
     int workspaceId,
     Set<MemberRole> roles, {
     Transaction? transaction,
+    bool fresh = false,
   }) async {
     final member = await requireMember(
       session,
       workspaceId,
       transaction: transaction,
+      fresh: fresh,
     );
     if (!roles.contains(member.role)) {
       throw RelayException(

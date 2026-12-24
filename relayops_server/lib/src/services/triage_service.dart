@@ -208,12 +208,18 @@ class TriageService {
     }
     final merged = await Incident.db.updateRow(
       session,
-      incident.copyWith(duplicateOfId: original.id),
+      incident.copyWith(
+        duplicateOfId: original.id,
+        updatedAt: DateTime.now(),
+      ),
       transaction: transaction,
     );
     final counted = await Incident.db.updateRow(
       session,
-      original.copyWith(duplicateCount: original.duplicateCount + 1),
+      original.copyWith(
+        duplicateCount: original.duplicateCount + 1,
+        updatedAt: DateTime.now(),
+      ),
       transaction: transaction,
     );
     await IncidentStateMachine.record(

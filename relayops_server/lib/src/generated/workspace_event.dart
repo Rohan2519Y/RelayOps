@@ -10,7 +10,9 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:relayops_server/src/generated/protocol.dart' as _iw1xzc72;
 import 'package:serverpod/serverpod.dart' as _is;
+import 'incident.dart' as _iy4wsyyx;
 import 'incident_status.dart' as _ikduxsi0;
 
 /// A hint that something changed. The database stays the source of truth.
@@ -24,6 +26,8 @@ abstract class WorkspaceEvent
     this.status,
     this.reporterMemberId,
     this.memberId,
+    this.incident,
+    this.changed,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -35,6 +39,8 @@ abstract class WorkspaceEvent
     _ikduxsi0.IncidentStatus? status,
     int? reporterMemberId,
     int? memberId,
+    _iy4wsyyx.Incident? incident,
+    bool? changed,
     DateTime? createdAt,
   }) = _WorkspaceEventImpl;
 
@@ -51,6 +57,14 @@ abstract class WorkspaceEvent
             ),
       reporterMemberId: jsonSerialization['reporterMemberId'] as int?,
       memberId: jsonSerialization['memberId'] as int?,
+      incident: jsonSerialization['incident'] == null
+          ? null
+          : _iw1xzc72.Protocol().deserialize<_iy4wsyyx.Incident>(
+              jsonSerialization['incident'],
+            ),
+      changed: jsonSerialization['changed'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['changed']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -72,6 +86,13 @@ abstract class WorkspaceEvent
 
   int? memberId;
 
+  /// The report as it is now, for those who may list it, so the app can show
+  /// the change without asking again.
+  _iy4wsyyx.Incident? incident;
+
+  /// On "connected": false when nothing changed since the time asked about.
+  bool? changed;
+
   DateTime createdAt;
 
   /// Returns a shallow copy of this [WorkspaceEvent]
@@ -85,6 +106,8 @@ abstract class WorkspaceEvent
     _ikduxsi0.IncidentStatus? status,
     int? reporterMemberId,
     int? memberId,
+    _iy4wsyyx.Incident? incident = const _UndefinedWorkspaceEvent$incident(),
+    bool? changed,
     DateTime? createdAt,
   });
   @override
@@ -98,6 +121,8 @@ abstract class WorkspaceEvent
       if (status != null) 'status': status?.toJson(),
       if (reporterMemberId != null) 'reporterMemberId': reporterMemberId,
       if (memberId != null) 'memberId': memberId,
+      if (incident != null) 'incident': incident?.toJson(),
+      if (changed != null) 'changed': changed,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -113,6 +138,8 @@ abstract class WorkspaceEvent
       if (status != null) 'status': status?.toJson(),
       if (reporterMemberId != null) 'reporterMemberId': reporterMemberId,
       if (memberId != null) 'memberId': memberId,
+      if (incident != null) 'incident': incident?.toJsonForProtocol(),
+      if (changed != null) 'changed': changed,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -125,6 +152,11 @@ abstract class WorkspaceEvent
 
 class _Undefined {}
 
+class _UndefinedWorkspaceEvent$incident extends _is.UndefinedSentinel
+    implements _iy4wsyyx.Incident {
+  const _UndefinedWorkspaceEvent$incident();
+}
+
 class _WorkspaceEventImpl extends WorkspaceEvent {
   _WorkspaceEventImpl({
     required String eventType,
@@ -134,6 +166,8 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
     _ikduxsi0.IncidentStatus? status,
     int? reporterMemberId,
     int? memberId,
+    _iy4wsyyx.Incident? incident,
+    bool? changed,
     DateTime? createdAt,
   }) : super._(
          eventType: eventType,
@@ -143,6 +177,8 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
          status: status,
          reporterMemberId: reporterMemberId,
          memberId: memberId,
+         incident: incident,
+         changed: changed,
          createdAt: createdAt,
        );
 
@@ -158,6 +194,8 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
     Object? status = _Undefined,
     Object? reporterMemberId = _Undefined,
     Object? memberId = _Undefined,
+    _iy4wsyyx.Incident? incident = const _UndefinedWorkspaceEvent$incident(),
+    Object? changed = _Undefined,
     DateTime? createdAt,
   }) {
     return WorkspaceEvent(
@@ -170,6 +208,10 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
           ? reporterMemberId
           : this.reporterMemberId,
       memberId: memberId is int? ? memberId : this.memberId,
+      incident: incident is _is.UndefinedSentinel
+          ? this.incident?.copyWith()
+          : incident,
+      changed: changed is bool? ? changed : this.changed,
       createdAt: createdAt ?? this.createdAt,
     );
   }

@@ -1880,6 +1880,45 @@ class _UploadEndpoint {
     });
   }
 
+  _ida.Future<String?> getPhotoLink(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+    int incidentId,
+    int index, {
+    required bool proof,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'upload',
+            method: 'getPhotoLink',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'upload',
+          methodName: 'getPhotoLink',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'incidentId': incidentId,
+            'index': index,
+            'proof': proof,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<String?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_i918jwqg.PhotoUpload> getProofUploadDescription(
     _ist.TestSessionBuilder sessionBuilder,
     int workspaceId,
@@ -2204,8 +2243,9 @@ class _WorkspaceStreamEndpoint {
 
   _ida.Stream<_iplrp09x.WorkspaceEvent> watchWorkspace(
     _ist.TestSessionBuilder sessionBuilder,
-    int workspaceId,
-  ) {
+    int workspaceId, {
+    DateTime? since,
+  }) {
     var _localTestStreamManager =
         _ist.TestStreamManager<_iplrp09x.WorkspaceEvent>();
     _ist.callStreamFunctionAndHandleExceptions(
@@ -2220,7 +2260,10 @@ class _WorkspaceStreamEndpoint {
               createSessionCallback: (_) => _localUniqueSession,
               endpointPath: 'workspaceStream',
               methodName: 'watchWorkspace',
-              arguments: {'workspaceId': workspaceId},
+              arguments: {
+                'workspaceId': workspaceId,
+                'since': since,
+              },
               requestedInputStreams: [],
               serializationManager: _serializationManager,
             );

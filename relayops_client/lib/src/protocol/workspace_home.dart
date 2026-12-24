@@ -25,6 +25,7 @@ abstract class WorkspaceHome
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   WorkspaceHome._({
     required this.summary,
+    required this.loadedAt,
     this.incidents,
     this.dashboard,
     this.metadata,
@@ -35,6 +36,7 @@ abstract class WorkspaceHome
 
   factory WorkspaceHome({
     required _igsz6by5.WorkspaceSummary summary,
+    required DateTime loadedAt,
     List<_iy4wsyyx.Incident>? incidents,
     _ijes90i9.DashboardSummary? dashboard,
     _ijidmruf.WorkspaceMetadata? metadata,
@@ -47,6 +49,9 @@ abstract class WorkspaceHome
     return WorkspaceHome(
       summary: _ihnpynzg.Protocol().deserialize<_igsz6by5.WorkspaceSummary>(
         jsonSerialization['summary'],
+      ),
+      loadedAt: _isc.DateTimeJsonExtension.fromJson(
+        jsonSerialization['loadedAt'],
       ),
       incidents: jsonSerialization['incidents'] == null
           ? null
@@ -83,6 +88,9 @@ abstract class WorkspaceHome
 
   _igsz6by5.WorkspaceSummary summary;
 
+  /// Server time just before the data was read. Pass it to watchWorkspace.
+  DateTime loadedAt;
+
   /// The newest incidents the caller may see (admins and reporters).
   List<_iy4wsyyx.Incident>? incidents;
 
@@ -103,6 +111,7 @@ abstract class WorkspaceHome
   @_isc.useResult
   WorkspaceHome copyWith({
     _igsz6by5.WorkspaceSummary? summary,
+    DateTime? loadedAt,
     List<_iy4wsyyx.Incident>? incidents =
         const _isc.$UndefinedList<_iy4wsyyx.Incident>(),
     _ijes90i9.DashboardSummary? dashboard =
@@ -119,6 +128,7 @@ abstract class WorkspaceHome
     return {
       '__className__': 'WorkspaceHome',
       'summary': summary.toJson(),
+      'loadedAt': loadedAt.toJson(),
       if (incidents != null)
         'incidents': incidents?.toJson(valueToJson: (v) => v.toJson()),
       if (dashboard != null) 'dashboard': dashboard?.toJson(),
@@ -134,6 +144,7 @@ abstract class WorkspaceHome
     return {
       '__className__': 'WorkspaceHome',
       'summary': summary.toJsonForProtocol(),
+      'loadedAt': loadedAt.toJson(),
       if (incidents != null)
         'incidents': incidents?.toJson(
           valueToJson: (v) => v.toJsonForProtocol(),
@@ -171,6 +182,7 @@ class _UndefinedWorkspaceHome$profile extends _isc.UndefinedSentinel
 class _WorkspaceHomeImpl extends WorkspaceHome {
   _WorkspaceHomeImpl({
     required _igsz6by5.WorkspaceSummary summary,
+    required DateTime loadedAt,
     List<_iy4wsyyx.Incident>? incidents,
     _ijes90i9.DashboardSummary? dashboard,
     _ijidmruf.WorkspaceMetadata? metadata,
@@ -179,6 +191,7 @@ class _WorkspaceHomeImpl extends WorkspaceHome {
     List<String>? zones,
   }) : super._(
          summary: summary,
+         loadedAt: loadedAt,
          incidents: incidents,
          dashboard: dashboard,
          metadata: metadata,
@@ -193,6 +206,7 @@ class _WorkspaceHomeImpl extends WorkspaceHome {
   @override
   WorkspaceHome copyWith({
     _igsz6by5.WorkspaceSummary? summary,
+    DateTime? loadedAt,
     List<_iy4wsyyx.Incident>? incidents =
         const _isc.$UndefinedList<_iy4wsyyx.Incident>(),
     _ijes90i9.DashboardSummary? dashboard =
@@ -206,6 +220,7 @@ class _WorkspaceHomeImpl extends WorkspaceHome {
   }) {
     return WorkspaceHome(
       summary: summary ?? this.summary.copyWith(),
+      loadedAt: loadedAt ?? this.loadedAt,
       incidents: incidents is _isc.UndefinedSentinel
           ? this.incidents?.map((e0) => e0.copyWith()).toList()
           : incidents,

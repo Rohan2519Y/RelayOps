@@ -13,12 +13,18 @@ import '../workspace/workspace_providers.dart';
 
 /// One stream per open workspace. The state says whether it is connected.
 ///
-/// Events are only hints: each one makes the screens read the database again,
-/// and so does every reconnect.
+/// An event about a report carries the report, so the lists change at once and
+/// without a request. Counters are read again, but at most every
+/// [countersEvery], however busy the workspace is. A reconnect reads
+/// everything again, because events may have been missed.
 final liveProvider = NotifierProvider.autoDispose
     .family<LiveNotifier, bool, int>(
       LiveNotifier.new,
     );
+
+const countersEvery = Duration(seconds: 4);
+
+final _random = Random();
 
 class LiveNotifier extends Notifier<bool> {
   LiveNotifier(this.workspaceId);
@@ -28,9 +34,14 @@ class LiveNotifier extends Notifier<bool> {
   StreamSubscription<WorkspaceEvent>? _events;
   Timer? _retry;
   Timer? _refresh;
+  Timer? _counters;
+  var _countersAt = DateTime(0);
   var _failures = 0;
   final _changed = <int>{};
   var _everything = false;
+  var _lists = false;
+  var _mine = false;
+  var _members = false;
 
   @override
   bool build() {
@@ -39,6 +50,7 @@ class LiveNotifier extends Notifier<bool> {
       _events?.cancel();
       _retry?.cancel();
       _refresh?.cancel();
+      _counters?.cancel();
     });
     _events?.cancel();
     _retry?.cancel();
@@ -49,7 +61,7 @@ class LiveNotifier extends Notifier<bool> {
   void _connect() {
     if (!ref.mounted) return;
     _events = client.workspaceStream
-        .watchWorkspace(workspaceId)
+        .watchWorkspace(workspaceId, since: firstScreenLoadedAt(workspaceId))
         .listen(
           _onEvent,
           onError: (Object _) => _reconnect(),
@@ -58,13 +70,16 @@ class LiveNotifier extends Notifier<bool> {
         );
   }
 
-  /// Waits longer after each failure, up to half a minute.
+  /// Waits longer after each failure, up to half a minute, and never exactly as
+  /// long as the others: after a server restart they must not all come back at
+  /// the same moment.
   void _reconnect() {
     if (!ref.mounted) return;
     state = false;
     _retry?.cancel();
     _retry = Timer(
-      Duration(seconds: min(30, 1 << min(_failures, 5))),
+      Duration(seconds: min(30, 1 << min(_failures, 5))) *
+          (0.5 + _random.nextDouble()),
       _connect,
     );
     _failures++;
@@ -74,19 +89,32 @@ class LiveNotifier extends Notifier<bool> {
     if (event.eventType == 'connected') {
       _failures = 0;
       state = true;
+      // What the first screen showed is still current: nothing to read.
+      if (event.changed == false) return;
       _everything = true;
     }
-    if (event.eventType == 'demo_reset') {
-      // Every report was replaced, and so were roles: reload it all.
-      _everything = true;
-      ref.invalidate(workspaceProvider(workspaceId));
-    }
-    if (event.incidentId case final id?) _changed.add(id);
-    final me = ref.read(workspaceProvider(workspaceId)).value?.memberId;
-    if (event.memberId != null && event.memberId == me) {
+    // Every report was replaced, and so were roles: reload it all.
+    if (event.eventType == 'demo_reset') _everything = true;
+
+    final summary = ref.read(workspaceProvider(workspaceId)).value;
+    final aboutMe =
+        event.memberId != null && event.memberId == summary?.memberId;
+    if (aboutMe) {
       if (event.eventType == 'task_assigned') HapticFeedback.heavyImpact();
       if (event.eventType == 'member_availability_changed') {
         ref.invalidate(workspaceProvider(workspaceId));
+      }
+      _mine = true;
+    }
+    if (event.memberId != null) _members = true;
+    if (event.incidentId case final id?) {
+      _changed.add(id);
+      final incident = event.incident;
+      if (incident != null && summary?.role != MemberRole.responder) {
+        showChange(incident);
+      } else if (event.eventType != 'comment_added') {
+        // A responder's list also depends on their tasks: ask the server.
+        _lists = true;
       }
     }
     // One change often sends several events. Reload once for all of them.
@@ -96,13 +124,6 @@ class LiveNotifier extends Notifier<bool> {
   void _reload() {
     _refresh = null;
     if (!ref.mounted) return;
-    ref.invalidate(incidentListProvider);
-    ref.invalidate(myTasksProvider);
-    ref.invalidate(myProfileProvider(workspaceId));
-    ref.invalidate(dashboardProvider(workspaceId));
-    ref.invalidate(membersProvider(workspaceId));
-    ref.invalidate(candidatesProvider);
-    ref.invalidate(analyticsProvider(workspaceId));
     if (_everything) {
       // Cached screens may have missed changes while disconnected.
       ref.invalidate(workspaceProvider(workspaceId));
@@ -114,7 +135,33 @@ class LiveNotifier extends Notifier<bool> {
         );
       }
     }
+    if (_everything || _lists) ref.invalidate(incidentListProvider);
+    if (_everything || _mine) {
+      ref.invalidate(myTasksProvider);
+      ref.invalidate(myProfileProvider(workspaceId));
+    }
     _changed.clear();
-    _everything = false;
+    _everything = _lists = _mine = false;
+
+    // The first change shows at once, a stream of them every few seconds.
+    final wait = countersEvery - DateTime.now().difference(_countersAt);
+    _counters ??= Timer(
+      wait.isNegative ? Duration.zero : wait,
+      _reloadCounters,
+    );
+  }
+
+  /// Numbers made from many rows. Only those on screen are really read.
+  void _reloadCounters() {
+    _counters = null;
+    if (!ref.mounted) return;
+    _countersAt = DateTime.now();
+    ref.invalidate(dashboardProvider(workspaceId));
+    ref.invalidate(analyticsProvider(workspaceId));
+    if (_members) {
+      ref.invalidate(membersProvider(workspaceId));
+      ref.invalidate(candidatesProvider);
+    }
+    _members = false;
   }
 }

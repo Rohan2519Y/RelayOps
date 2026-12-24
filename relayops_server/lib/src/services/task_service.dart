@@ -112,6 +112,7 @@ Future<void> returnToQueue(
     queued.copyWith(
       priority: Priority.values[(queued.priority.index + 1).clamp(0, top)],
       needsManualAssignment: true,
+      updatedAt: DateTime.now(),
     ),
     transaction: transaction,
   );

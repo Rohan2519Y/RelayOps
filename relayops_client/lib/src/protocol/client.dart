@@ -460,9 +460,10 @@ class EndpointIncident extends _isc.EndpointRef {
         {'workspaceId': workspaceId},
       );
 
-  /// Saves a report, sorts it by the triage rules, then assigns it. Each step
-  /// commits on its own, so a failed one never loses the report. Photos are
-  /// attached afterwards for the same reason.
+  /// Saves a report already sorted by the triage rules, then assigns it. The
+  /// save and the assignment commit separately, so a failed assignment never
+  /// loses the report: the sweeper tries it again. Photos are attached
+  /// afterwards for the same reason.
   _ida.Future<_iu7lm516.Incident> createIncident(
     int workspaceId,
     String text,
@@ -785,6 +786,26 @@ class EndpointUpload extends _isc.EndpointRef {
     },
   );
 
+  /// A link straight to the photo in storage, so its bytes do not pass through
+  /// this server. Given only after the usual access check, and valid for a few
+  /// minutes. Null when the storage has no such links: use [getPhoto] or
+  /// [getProofPhoto] then.
+  _ida.Future<String?> getPhotoLink(
+    int workspaceId,
+    int incidentId,
+    int index, {
+    required bool proof,
+  }) => caller.callServerEndpoint<String?>(
+    'upload',
+    'getPhotoLink',
+    {
+      'workspaceId': workspaceId,
+      'incidentId': incidentId,
+      'index': index,
+      'proof': proof,
+    },
+  );
+
   /// Like [getUploadDescription], for a photo showing the work is done.
   _ida.Future<_iv2slskn.PhotoUpload> getProofUploadDescription(
     int workspaceId,
@@ -900,15 +921,22 @@ class EndpointWorkspaceStream extends _isc.EndpointRef {
 
   /// Changes as they happen. Admins get all of them; others only those about
   /// their own reports and tasks. The first event, "connected", tells the
-  /// client to read the current state.
-  _ida.Stream<_ilihgf1k.WorkspaceEvent> watchWorkspace(int workspaceId) =>
+  /// client to read the current state. With [since], the `loadedAt` of what the
+  /// client already has, it says whether that is needed at all.
+  _ida.Stream<_ilihgf1k.WorkspaceEvent> watchWorkspace(
+    int workspaceId, {
+    DateTime? since,
+  }) =>
       caller.callStreamingServerEndpoint<
         _ida.Stream<_ilihgf1k.WorkspaceEvent>,
         _ilihgf1k.WorkspaceEvent
       >(
         'workspaceStream',
         'watchWorkspace',
-        {'workspaceId': workspaceId},
+        {
+          'workspaceId': workspaceId,
+          'since': since,
+        },
         {},
       );
 }

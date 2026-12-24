@@ -17,9 +17,10 @@ import 'member_endpoint.dart';
 class AdminEndpoint extends Endpoint {
   static const _averageOver = 200;
 
-  static final _resetLimiter = AttemptLimiter(
+  static const _resetLimiter = AttemptLimiter(
+    'demo-reset',
     limit: 2,
-    window: const Duration(minutes: 1),
+    window: Duration(minutes: 1),
   );
 
   @override
@@ -108,7 +109,10 @@ class AdminEndpoint extends Endpoint {
         message: 'Only the demo workspace can be reset.',
       );
     }
-    _resetLimiter.acquire('${session.authenticated?.userIdentifier}');
+    await _resetLimiter.acquire(
+      session,
+      '${session.authenticated?.userIdentifier}',
+    );
     await DemoSeed.reset(session, workspaceId);
     // The reset rewrites members in bulk.
     await ServerCache.clearAll(session);
@@ -589,9 +593,12 @@ class AdminEndpoint extends Endpoint {
         originalId,
         transaction,
       );
-      await Incident.db.updateRow(
+      final counted = await Incident.db.updateRow(
         session,
-        original.copyWith(duplicateCount: original.duplicateCount - 1),
+        original.copyWith(
+          duplicateCount: original.duplicateCount - 1,
+          updatedAt: DateTime.now(),
+        ),
         transaction: transaction,
       );
       final updated = await Incident.db.updateRow(
@@ -607,7 +614,9 @@ class AdminEndpoint extends Endpoint {
         actorMemberId: admin.id,
         transaction: transaction,
       );
-      events.add(EventBus.about('status_changed', updated));
+      events
+        ..add(EventBus.about('status_changed', counted))
+        ..add(EventBus.about('status_changed', updated));
     });
     await AssignmentService.assign(session, incidentId);
   }

@@ -34,6 +34,9 @@ indexes:
     fields: workspaceId, id
   incident_reporter_idx:
     fields: workspaceId, reporterMemberId, id
+  ### For "has anything changed since", when a live stream connects.
+  incident_updated_idx:
+    fields: workspaceId, updatedAt
   ### For the sweeper, which looks across workspaces.
   incident_sweep_idx:
     fields: status, createdAt

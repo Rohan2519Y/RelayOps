@@ -5,11 +5,13 @@ import '../generated/protocol.dart';
 /// Serverpod's local cache for the reads almost every call repeats: the
 /// caller's membership and the workspace's categories, zones and skills.
 ///
-/// It lives in this server instance's memory. Reads inside a transaction
-/// never use it, so code that locks rows always sees the database.
+/// It lives in this server instance's memory. When Redis links several
+/// instances, clearing an entry here clears it on all of them ([listen]).
+/// Reads inside a transaction never use it, so code that locks rows always
+/// sees the database.
 class ServerCache {
-  /// Short, because a role change must reach every instance quickly. On this
-  /// instance a write clears the entry at once and again after it commits.
+  /// Short, as the last resort: should a clear message to another instance get
+  /// lost, an old role lasts no longer than this.
   static const memberLifetime = Duration(seconds: 15);
 
   /// Categories, zones and skills are only written when a workspace is made.
@@ -19,6 +21,41 @@ class ServerCache {
       'member:$workspaceId:$authUserId';
 
   static String rulesKey(int workspaceId) => 'rules:$workspaceId';
+
+  static const _channel = 'cache-clear';
+
+  /// Clears entries when another instance says so. Call once at start.
+  static Future<void> listen(Serverpod pod) async {
+    if (pod.redisController == null) return;
+    // Kept open for as long as the server runs.
+    final session = await pod.createSession(enableLogging: false);
+    session.messages.addListener(_channel, (message) async {
+      if (message is! CacheClear) return;
+      final key = message.key;
+      key == null
+          ? await session.caches.local.clear()
+          : await session.caches.local.invalidateKey(key);
+    });
+  }
+
+  static Future<void> _tellOthers(Session session, String? key) async {
+    if (session.serverpod.redisController == null) return;
+    try {
+      await session.messages.postMessage(
+        _channel,
+        CacheClear(key: key),
+        scope: MessageScope.global,
+      );
+    } catch (error, stackTrace) {
+      // The entry still expires after [memberLifetime].
+      session.log(
+        'Other instances were not told to clear $key',
+        level: LogLevel.warning,
+        exception: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 
   static final _afterCommit = Expando<Set<String>>();
 
@@ -56,6 +93,7 @@ class ServerCache {
     _afterCommit[session] = null;
     for (final key in keys) {
       await session.caches.local.invalidateKey(key);
+      await _tellOthers(session, key);
     }
   }
 
@@ -92,5 +130,8 @@ class ServerCache {
   }
 
   /// After the demo reset, which rewrites members in bulk.
-  static Future<void> clearAll(Session session) => session.caches.local.clear();
+  static Future<void> clearAll(Session session) async {
+    await session.caches.local.clear();
+    await _tellOthers(session, null);
+  }
 }

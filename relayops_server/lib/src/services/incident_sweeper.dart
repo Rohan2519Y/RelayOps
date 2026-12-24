@@ -1,6 +1,7 @@
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
+import '../util/rate_limiter.dart';
 import 'assignment_service.dart';
 import 'escalation_service.dart';
 import 'incident_state_machine.dart';
@@ -36,6 +37,7 @@ class IncidentSweeper {
       transaction: transaction,
     );
     if (rows.first.toColumnMap()['got'] != true) return false;
+    await AttemptLimiter.cleanUp(session);
     await _sweepOnce(session, triage: triage, assign: assign, now: now);
     return true;
   });

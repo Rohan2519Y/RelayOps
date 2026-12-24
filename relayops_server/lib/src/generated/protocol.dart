@@ -26,6 +26,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import 'actor_type.dart' as _i2i02hh5;
 import 'analytics_summary.dart' as _imwg2wcc;
 import 'availability.dart' as _iuvxt8cg;
+import 'cache_clear.dart' as _ie7f62i0;
 import 'candidate.dart' as _irnb9urg;
 import 'category.dart' as _issw2w8j;
 import 'dashboard_summary.dart' as _ijes90i9;
@@ -41,6 +42,7 @@ import 'named_count.dart' as _inpqfg19;
 import 'option.dart' as _i2sxqylm;
 import 'photo_upload.dart' as _ihl17tin;
 import 'priority.dart' as _isecxwh3;
+import 'rate_limit.dart' as _i0oz13fr;
 import 'relay_error_code.dart' as _irtukar9;
 import 'relay_exception.dart' as _i52vhygr;
 import 'skill_def.dart' as _ikqjz5j5;
@@ -61,6 +63,7 @@ import 'zone.dart' as _ixcxr4o1;
 export 'actor_type.dart';
 export 'analytics_summary.dart';
 export 'availability.dart';
+export 'cache_clear.dart';
 export 'candidate.dart';
 export 'category.dart';
 export 'dashboard_summary.dart';
@@ -74,6 +77,7 @@ export 'named_count.dart';
 export 'option.dart';
 export 'photo_upload.dart';
 export 'priority.dart';
+export 'rate_limit.dart';
 export 'relay_error_code.dart';
 export 'relay_exception.dart';
 export 'skill_def.dart';
@@ -108,6 +112,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2i02hh5.ActorType>,
           _is.getType<_imwg2wcc.AnalyticsSummary>,
           _is.getType<_iuvxt8cg.Availability>,
+          _is.getType<_ie7f62i0.CacheClear>,
           _is.getType<_irnb9urg.Candidate>,
           _is.getType<_issw2w8j.Category>,
           _is.getType<_ijes90i9.DashboardSummary>,
@@ -122,6 +127,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2sxqylm.Option>,
           _is.getType<_ihl17tin.PhotoUpload>,
           _is.getType<_isecxwh3.Priority>,
+          _is.getType<_i0oz13fr.RateLimit>,
           _is.getType<_irtukar9.RelayErrorCode>,
           _is.getType<_i52vhygr.RelayException>,
           _is.getType<_ikqjz5j5.SkillDef>,
@@ -142,6 +148,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2i02hh5.ActorType?>,
           _is.getType<_imwg2wcc.AnalyticsSummary?>,
           _is.getType<_iuvxt8cg.Availability?>,
+          _is.getType<_ie7f62i0.CacheClear?>,
           _is.getType<_irnb9urg.Candidate?>,
           _is.getType<_issw2w8j.Category?>,
           _is.getType<_ijes90i9.DashboardSummary?>,
@@ -156,6 +163,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2sxqylm.Option?>,
           _is.getType<_ihl17tin.PhotoUpload?>,
           _is.getType<_isecxwh3.Priority?>,
+          _is.getType<_i0oz13fr.RateLimit?>,
           _is.getType<_irtukar9.RelayErrorCode?>,
           _is.getType<_i52vhygr.RelayException?>,
           _is.getType<_ikqjz5j5.SkillDef?>,
@@ -202,6 +210,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'ActorType',
           'AnalyticsSummary',
           'Availability',
+          'CacheClear',
           'Candidate',
           'Category',
           'DashboardSummary',
@@ -216,6 +225,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'Option',
           'PhotoUpload',
           'Priority',
+          'RateLimit',
           'RelayErrorCode',
           'RelayException',
           'SkillDef',
@@ -595,6 +605,23 @@ class Protocol extends _is.DatabaseSerializationManager
           isPrimary: false,
         ),
         _isp.IndexDefinition(
+          indexName: 'incident_updated_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'workspaceId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'updatedAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
           indexName: 'incident_sweep_idx',
           tableSpace: null,
           elements: [
@@ -605,6 +632,69 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'rate_limit',
+      dartName: 'RateLimit',
+      schema: 'public',
+      module: 'relayops',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'key',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'hits',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'resetsAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'rate_limit_key_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'key',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'rate_limit_resets_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'resetsAt',
             ),
           ],
           type: 'btree',
@@ -1311,6 +1401,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iuvxt8cg.Availability) {
       return _iuvxt8cg.Availability.fromJson(data) as T;
     }
+    if (t == _ie7f62i0.CacheClear) {
+      return _ie7f62i0.CacheClear.fromJson(data) as T;
+    }
     if (t == _irnb9urg.Candidate) {
       return _irnb9urg.Candidate.fromJson(data) as T;
     }
@@ -1352,6 +1445,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _isecxwh3.Priority) {
       return _isecxwh3.Priority.fromJson(data) as T;
+    }
+    if (t == _i0oz13fr.RateLimit) {
+      return _i0oz13fr.RateLimit.fromJson(data) as T;
     }
     if (t == _irtukar9.RelayErrorCode) {
       return _irtukar9.RelayErrorCode.fromJson(data) as T;
@@ -1414,6 +1510,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_iuvxt8cg.Availability?>()) {
       return (data != null ? _iuvxt8cg.Availability.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ie7f62i0.CacheClear?>()) {
+      return (data != null ? _ie7f62i0.CacheClear.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_irnb9urg.Candidate?>()) {
       return (data != null ? _irnb9urg.Candidate.fromJson(data) : null) as T;
     }
@@ -1461,6 +1560,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_isecxwh3.Priority?>()) {
       return (data != null ? _isecxwh3.Priority.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i0oz13fr.RateLimit?>()) {
+      return (data != null ? _i0oz13fr.RateLimit.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_irtukar9.RelayErrorCode?>()) {
       return (data != null ? _irtukar9.RelayErrorCode.fromJson(data) : null)
@@ -1651,6 +1753,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i2i02hh5.ActorType => 'ActorType',
       _imwg2wcc.AnalyticsSummary => 'AnalyticsSummary',
       _iuvxt8cg.Availability => 'Availability',
+      _ie7f62i0.CacheClear => 'CacheClear',
       _irnb9urg.Candidate => 'Candidate',
       _issw2w8j.Category => 'Category',
       _ijes90i9.DashboardSummary => 'DashboardSummary',
@@ -1665,6 +1768,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i2sxqylm.Option => 'Option',
       _ihl17tin.PhotoUpload => 'PhotoUpload',
       _isecxwh3.Priority => 'Priority',
+      _i0oz13fr.RateLimit => 'RateLimit',
       _irtukar9.RelayErrorCode => 'RelayErrorCode',
       _i52vhygr.RelayException => 'RelayException',
       _ikqjz5j5.SkillDef => 'SkillDef',
@@ -1702,6 +1806,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'AnalyticsSummary';
       case _iuvxt8cg.Availability():
         return 'Availability';
+      case _ie7f62i0.CacheClear():
+        return 'CacheClear';
       case _irnb9urg.Candidate():
         return 'Candidate';
       case _issw2w8j.Category():
@@ -1730,6 +1836,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'PhotoUpload';
       case _isecxwh3.Priority():
         return 'Priority';
+      case _i0oz13fr.RateLimit():
+        return 'RateLimit';
       case _irtukar9.RelayErrorCode():
         return 'RelayErrorCode';
       case _i52vhygr.RelayException():
@@ -1799,6 +1907,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'Availability') {
       return deserialize<_iuvxt8cg.Availability>(data['data']);
     }
+    if (dataClassName == 'CacheClear') {
+      return deserialize<_ie7f62i0.CacheClear>(data['data']);
+    }
     if (dataClassName == 'Candidate') {
       return deserialize<_irnb9urg.Candidate>(data['data']);
     }
@@ -1840,6 +1951,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Priority') {
       return deserialize<_isecxwh3.Priority>(data['data']);
+    }
+    if (dataClassName == 'RateLimit') {
+      return deserialize<_i0oz13fr.RateLimit>(data['data']);
     }
     if (dataClassName == 'RelayErrorCode') {
       return deserialize<_irtukar9.RelayErrorCode>(data['data']);
@@ -1943,6 +2057,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _issw2w8j.Category.t;
       case _iy4wsyyx.Incident:
         return _iy4wsyyx.Incident.t;
+      case _i0oz13fr.RateLimit:
+        return _i0oz13fr.RateLimit.t;
       case _ikqjz5j5.SkillDef:
         return _ikqjz5j5.SkillDef.t;
       case _iwn6t6fs.Task:

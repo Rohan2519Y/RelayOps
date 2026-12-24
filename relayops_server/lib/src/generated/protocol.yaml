@@ -50,6 +50,7 @@ upload:
   - getUploadDescription:
   - verifyUpload:
   - getPhoto:
+  - getPhotoLink:
   - getProofUploadDescription:
   - verifyProofUpload:
   - getProofPhoto:

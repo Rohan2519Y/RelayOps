@@ -262,5 +262,11 @@ class MemberEndpoint extends Endpoint {
       });
 
   Future<WorkspaceMember> _requireAdmin(Session session, int workspaceId) =>
-      WorkspaceGuard.requireRole(session, workspaceId, {MemberRole.admin});
+      WorkspaceGuard.requireRole(
+        session,
+        workspaceId,
+        {MemberRole.admin},
+        // Changing people's roles never trusts a cached role.
+        fresh: true,
+      );
 }

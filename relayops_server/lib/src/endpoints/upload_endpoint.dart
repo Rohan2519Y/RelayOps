@@ -12,9 +12,10 @@ import '../util/rate_limiter.dart';
 /// Incident photos. They live in private storage and are only handed out by
 /// [getPhoto], after the same access check as the incident itself.
 class UploadEndpoint extends Endpoint {
-  static final _uploadLimiter = AttemptLimiter(
+  static const _uploadLimiter = AttemptLimiter(
+    'upload',
     limit: 30,
-    window: const Duration(minutes: 1),
+    window: Duration(minutes: 1),
   );
 
   static const maxBytes = 5 * 1024 * 1024;
@@ -55,7 +56,7 @@ class UploadEndpoint extends Endpoint {
     if (byteLength <= 0 || byteLength > maxBytes) {
       throw _invalid('A photo can be at most 5 MB.');
     }
-    _uploadLimiter.acquire(member.authUserId.toString());
+    await _uploadLimiter.acquire(session, member.authUserId.toString());
 
     final path = '$folder${const Uuid().v4()}.jpg';
     return PhotoUpload(
@@ -93,7 +94,7 @@ class UploadEndpoint extends Endpoint {
 
     await _checkUploaded(session, _folder(workspaceId, incidentId), path);
 
-    await session.db.transaction((transaction) async {
+    await EventBus.transaction(session, (transaction, events) async {
       // Locked so that parallel uploads cannot pass the photo limit.
       await Incident.db.lockRows(
         session,
@@ -109,7 +110,7 @@ class UploadEndpoint extends Endpoint {
       );
       if (current.photoUrls.contains(path)) return;
       _requireCanAdd(member, current);
-      await Incident.db.updateRow(
+      final updated = await Incident.db.updateRow(
         session,
         current.copyWith(
           photoUrls: [...current.photoUrls, path],
@@ -129,10 +130,52 @@ class UploadEndpoint extends Endpoint {
         ),
         transaction: transaction,
       );
+      events.add(EventBus.about('photo_added', updated));
     });
   }
 
   Future<ByteData> getPhoto(
+    Session session,
+    int workspaceId,
+    int incidentId,
+    int index,
+  ) async => session.storage.retrieveFile(
+    storageId: _storageId,
+    path: await _photoPath(session, workspaceId, incidentId, index),
+  );
+
+  /// A link straight to the photo in storage, so its bytes do not pass through
+  /// this server. Given only after the usual access check, and valid for a few
+  /// minutes. Null when the storage has no such links: use [getPhoto] or
+  /// [getProofPhoto] then.
+  Future<String?> getPhotoLink(
+    Session session,
+    int workspaceId,
+    int incidentId,
+    int index, {
+    required bool proof,
+  }) async {
+    final path = await (proof ? _proofPath : _photoPath)(
+      session,
+      workspaceId,
+      incidentId,
+      index,
+    );
+    try {
+      final link = await session.storage.temporaryDownloadUrl(
+        storageId: _storageId,
+        path: path,
+        options: const TemporaryDownloadUrlOptions(
+          expirationDuration: Duration(minutes: 5),
+        ),
+      );
+      return link.toString();
+    } on CloudStorageUnsupportedOperationException {
+      return null;
+    }
+  }
+
+  Future<String> _photoPath(
     Session session,
     int workspaceId,
     int incidentId,
@@ -147,10 +190,7 @@ class UploadEndpoint extends Endpoint {
     if (index < 0 || index >= incident.photoUrls.length) {
       throw WorkspaceGuard.notFound('Photo');
     }
-    return session.storage.retrieveFile(
-      storageId: _storageId,
-      path: incident.photoUrls[index],
-    );
+    return incident.photoUrls[index];
   }
 
   /// Like [getUploadDescription], for a photo showing the work is done.
@@ -220,6 +260,16 @@ class UploadEndpoint extends Endpoint {
     int workspaceId,
     int incidentId,
     int index,
+  ) async => session.storage.retrieveFile(
+    storageId: _storageId,
+    path: await _proofPath(session, workspaceId, incidentId, index),
+  );
+
+  Future<String> _proofPath(
+    Session session,
+    int workspaceId,
+    int incidentId,
+    int index,
   ) async {
     final member = await WorkspaceGuard.requireMember(session, workspaceId);
     await IncidentAccess.requireVisible(session, member, incidentId);
@@ -238,10 +288,7 @@ class UploadEndpoint extends Endpoint {
     if (index < 0 || index >= photos.length) {
       throw WorkspaceGuard.notFound('Photo');
     }
-    return session.storage.retrieveFile(
-      storageId: _storageId,
-      path: photos[index],
-    );
+    return photos[index];
   }
 
   /// The caller's own task on this incident, if work on it has started.
@@ -291,6 +338,15 @@ class UploadEndpoint extends Endpoint {
         ) ||
         await session.storage.fileExists(storageId: _storageId, path: path);
     if (!arrived) throw _invalid('The photo did not arrive. Please try again.');
+    // The size first, so an oversized file is never loaded into memory.
+    final stat = await session.storage.statFile(
+      storageId: _storageId,
+      path: path,
+    );
+    if (stat.size > maxBytes) {
+      await session.storage.deleteFile(storageId: _storageId, path: path);
+      throw _invalid('Only JPEG or PNG photos up to 5 MB are accepted.');
+    }
     final bytes = await session.storage.retrieveFile(
       storageId: _storageId,
       path: path,

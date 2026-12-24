@@ -89,3 +89,8 @@ Future<T> firstScreenOr<T extends Object>(
   final seeded = takeFirstScreen(workspaceId, part, pick);
   return seeded == null ? load() : Future.value(seeded);
 }
+
+/// Server time of the first screen's data, if it came just now. The live
+/// stream uses it once, to learn whether anything changed since.
+DateTime? firstScreenLoadedAt(int workspaceId) =>
+    takeFirstScreen(workspaceId, 'loadedAt', (home) => home.loadedAt);

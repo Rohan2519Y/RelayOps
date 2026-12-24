@@ -8,8 +8,9 @@ typedef Events = List<WorkspaceEvent>;
 
 /// Publishes changes to the people watching a workspace.
 ///
-/// Delivery is within one server instance. A missed event corrupts nothing,
-/// because clients re-read the database when they reconnect.
+/// Delivered to every server instance when Redis is enabled, otherwise within
+/// this one. A missed event corrupts nothing, because clients re-read the
+/// database when they reconnect.
 class EventBus {
   static String channel(int workspaceId) => 'ws:$workspaceId';
 
@@ -47,17 +48,22 @@ class EventBus {
     return result;
   }
 
+  /// Give [incident] as saved in this transaction, with a new `updatedAt`: the
+  /// event carries it to the screens. If it was read without a lock, set
+  /// [current] to false and only its id is sent.
   static WorkspaceEvent about(
     String eventType,
     Incident incident, {
     int? taskId,
     int? memberId,
+    bool current = true,
   }) => WorkspaceEvent(
     eventType: eventType,
     workspaceId: incident.workspaceId,
     incidentId: incident.id,
     taskId: taskId,
     status: incident.status,
+    incident: current ? incident : null,
     reporterMemberId: incident.reporterMemberId,
     memberId: memberId ?? incident.assignedMemberId,
   );

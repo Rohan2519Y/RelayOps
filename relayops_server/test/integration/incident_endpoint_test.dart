@@ -294,9 +294,27 @@ void main() {
         0,
       );
       expect(bytes.lengthInBytes, jpeg.lengthInBytes);
+      final link = await endpoints.upload.getPhotoLink(
+        admin,
+        workspaceId,
+        incident.id!,
+        0,
+        proof: false,
+      );
+      expect(Uri.parse(link!).hasScheme, isTrue);
       for (final user in [other, responder]) {
         await expectLater(
           endpoints.upload.getPhoto(user, workspaceId, incident.id!, 0),
+          throwsRelay(RelayErrorCode.notFound),
+        );
+        await expectLater(
+          endpoints.upload.getPhotoLink(
+            user,
+            workspaceId,
+            incident.id!,
+            0,
+            proof: false,
+          ),
           throwsRelay(RelayErrorCode.notFound),
         );
       }

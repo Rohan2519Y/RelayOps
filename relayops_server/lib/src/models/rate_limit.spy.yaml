@@ -1,0 +1,15 @@
+### Attempts counted for one limiter and caller. In the database, so every
+### server instance counts together.
+class: RateLimit
+serverOnly: true
+table: rate_limit
+fields:
+  key: String
+  hits: int
+  resetsAt: DateTime
+indexes:
+  rate_limit_key_idx:
+    fields: key
+    unique: true
+  rate_limit_resets_idx:
+    fields: resetsAt

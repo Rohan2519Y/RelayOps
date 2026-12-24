@@ -10,16 +10,24 @@ class WorkspaceStreamEndpoint extends Endpoint {
 
   /// Changes as they happen. Admins get all of them; others only those about
   /// their own reports and tasks. The first event, "connected", tells the
-  /// client to read the current state.
+  /// client to read the current state. With [since], the `loadedAt` of what the
+  /// client already has, it says whether that is needed at all.
   Stream<WorkspaceEvent> watchWorkspace(
     Session session,
-    int workspaceId,
-  ) async* {
+    int workspaceId, {
+    DateTime? since,
+  }) async* {
     var member = await WorkspaceGuard.requireMember(session, workspaceId);
     final events = session.messages.createStream<WorkspaceEvent>(
       EventBus.channel(workspaceId),
     );
-    yield WorkspaceEvent(eventType: 'connected', workspaceId: workspaceId);
+    // Asked after subscribing, so no change can fall in between.
+    yield WorkspaceEvent(
+      eventType: 'connected',
+      workspaceId: workspaceId,
+      changed:
+          since == null || await _changedSince(session, workspaceId, since),
+    );
 
     await for (final event in events) {
       // The role may have changed, so read it again before deciding. Any
@@ -34,10 +42,27 @@ class WorkspaceStreamEndpoint extends Endpoint {
         );
       }
       if (member.role == MemberRole.admin ||
-          event.reporterMemberId == member.id ||
-          event.memberId == member.id) {
+          event.reporterMemberId == member.id) {
         yield event;
+      } else if (event.memberId == member.id) {
+        // They may have just lost this task, and with it the report.
+        yield event.copyWith(incident: null);
       }
     }
+  }
+
+  /// A little earlier than asked, for changes that were still being saved.
+  static Future<bool> _changedSince(
+    Session session,
+    int workspaceId,
+    DateTime since,
+  ) async {
+    final newer = await Incident.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.workspaceId.equals(workspaceId) &
+          (t.updatedAt > since.subtract(const Duration(seconds: 2))),
+    );
+    return newer != null;
   }
 }

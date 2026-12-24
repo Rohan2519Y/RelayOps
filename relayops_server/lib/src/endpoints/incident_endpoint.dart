@@ -13,14 +13,16 @@ import '../util/rate_limiter.dart';
 import '../util/validators.dart';
 
 class IncidentEndpoint extends Endpoint {
-  static final _createLimiter = AttemptLimiter(
+  static const _createLimiter = AttemptLimiter(
+    'report',
     limit: 10,
-    window: const Duration(minutes: 1),
+    window: Duration(minutes: 1),
   );
 
-  static final _commentLimiter = AttemptLimiter(
+  static const _commentLimiter = AttemptLimiter(
+    'comment',
     limit: 20,
-    window: const Duration(minutes: 1),
+    window: Duration(minutes: 1),
   );
 
   static const maxTextLength = 1000;
@@ -63,7 +65,7 @@ class IncidentEndpoint extends Endpoint {
         message: 'Choose a zone from the list.',
       );
     }
-    _createLimiter.acquire(member.authUserId.toString());
+    await _createLimiter.acquire(session, member.authUserId.toString());
 
     final firstLine = cleanText.split('\n').first;
     var incident = await TriageService.createTriaged(
@@ -313,7 +315,7 @@ class IncidentEndpoint extends Endpoint {
       minLength: 1,
       maxLength: maxCommentLength,
     );
-    _commentLimiter.acquire(member.authUserId.toString());
+    await _commentLimiter.acquire(session, member.authUserId.toString());
     await EventBus.transaction(session, (transaction, events) async {
       await IncidentStateMachine.record(
         session,
@@ -323,7 +325,7 @@ class IncidentEndpoint extends Endpoint {
         actorMemberId: member.id,
         transaction: transaction,
       );
-      events.add(EventBus.about('comment_added', incident));
+      events.add(EventBus.about('comment_added', incident, current: false));
     });
   }
 
@@ -392,7 +394,10 @@ class IncidentEndpoint extends Endpoint {
       for (final duplicate in duplicates) {
         final freed = await Incident.db.updateRow(
           session,
-          duplicate.copyWith(duplicateOfId: null),
+          duplicate.copyWith(
+            duplicateOfId: null,
+            updatedAt: DateTime.now(),
+          ),
           transaction: transaction,
         );
         await IncidentStateMachine.record(

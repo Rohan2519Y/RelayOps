@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:relayops_client/relayops_client.dart';
 
 import '../../core/cache.dart';
@@ -57,6 +58,58 @@ IncidentQuery allIncidents(int workspaceId) => (
   oldest: false,
 );
 
+/// Reports that just changed, as the live stream delivers them. Every loaded
+/// list puts them in place without asking the server.
+final _changes = StreamController<Incident>.broadcast(sync: true);
+
+void showChange(Incident incident) => _changes.add(incident);
+
+/// Whether [incident] belongs on the list for [query]. The same rules as
+/// `listIncidents` on the server.
+bool matchesQuery(IncidentQuery query, Incident incident) {
+  final search = query.search.trim().toLowerCase();
+  return incident.workspaceId == query.workspaceId &&
+      (query.status == null || incident.status == query.status) &&
+      (query.priority == null || incident.priority == query.priority) &&
+      (query.zone == null || incident.zoneName == query.zone) &&
+      (query.category == null || incident.categoryKey == query.category) &&
+      (!query.attention ||
+          incident.status == IncidentStatus.resolved ||
+          (incident.status == IncidentStatus.triaged &&
+              incident.needsManualAssignment)) &&
+      (search.isEmpty ||
+          incident.title.toLowerCase().contains(search) ||
+          incident.description.toLowerCase().contains(search));
+}
+
+/// [page] with [changed] put in, replaced or taken out. A report that belongs
+/// after the last loaded row is left for "load more".
+IncidentPage applyChange(
+  IncidentPage page,
+  IncidentQuery query,
+  Incident changed,
+) {
+  final items = page.items;
+  final at = items.indexWhere((item) => item.id == changed.id);
+  if (at >= 0 && changed.updatedAt.isBefore(items[at].updatedAt)) return page;
+  final rest = at < 0 ? items : ([...items]..removeAt(at));
+  if (!matchesQuery(query, changed)) {
+    return at < 0 ? page : (items: rest, hasMore: page.hasMore);
+  }
+  if (at >= 0) {
+    return (items: [...items]..[at] = changed, hasMore: page.hasMore);
+  }
+  final id = changed.id!;
+  final next = rest.indexWhere(
+    (item) => query.oldest ? item.id! > id : item.id! < id,
+  );
+  if (next < 0 && page.hasMore) return page;
+  return (
+    items: [...rest]..insert(next < 0 ? rest.length : next, changed),
+    hasMore: page.hasMore,
+  );
+}
+
 const _pageSize = 20;
 const _maxPageSize = 50;
 
@@ -91,7 +144,9 @@ class IncidentListNotifier extends AsyncNotifier<IncidentPage> {
   @override
   Future<IncidentPage> build() {
     ref.watch(authUserIdProvider);
-    // A live refresh keeps as many rows as are already on screen.
+    final changes = _changes.stream.listen(_onChange);
+    ref.onDispose(changes.cancel);
+    // A refresh keeps as many rows as are already on screen.
     final shown = state.value?.items.length ?? 0;
     // The first page of the unfiltered list came with the workspace.
     final first = shown == 0 && query == allIncidents(query.workspaceId)
@@ -111,6 +166,16 @@ class IncidentListNotifier extends AsyncNotifier<IncidentPage> {
       );
     }
     return ref.cached(page);
+  }
+
+  void _onChange(Incident changed) {
+    if (changed.workspaceId != query.workspaceId) return;
+    // The answer on its way may be older than this change, so ask again.
+    if (state.isLoading || _loadingMore) return ref.invalidateSelf();
+    final page = state.value;
+    if (page == null) return;
+    final next = applyChange(page, query, changed);
+    if (!identical(next, page)) state = AsyncData(next);
   }
 
   Future<void> loadMore() async {
@@ -142,21 +207,45 @@ final incidentProvider = FutureProvider.autoDispose
 
 typedef PhotoKey = ({int workspaceId, int incidentId, int index, bool proof});
 
-/// Photo bytes come through a checked endpoint, never from a public address.
+/// Photos are private: the server checks access before it gives a link or the
+/// bytes.
 final photoProvider = FutureProvider.autoDispose.family<Uint8List, PhotoKey>((
   ref,
   key,
 ) async {
   ref.watch(authUserIdProvider);
-  final data = await ref.cached(
-    (key.proof ? client.upload.getProofPhoto : client.upload.getPhoto)(
+  return ref.cached(_loadPhoto(key));
+});
+
+final _http = http.Client();
+
+/// Straight from storage through a short-lived link when there is one, so the
+/// bytes do not take the detour through the server.
+Future<Uint8List> _loadPhoto(PhotoKey key) async {
+  try {
+    final link = await client.upload.getPhotoLink(
       key.workspaceId,
       key.incidentId,
       key.index,
-    ),
-  );
+      proof: key.proof,
+    );
+    if (link != null) {
+      final response = await _http
+          .get(Uri.parse(link))
+          .timeout(const Duration(seconds: 20));
+      if (response.statusCode == 200) return response.bodyBytes;
+    }
+  } on RelayException {
+    // Not allowed or gone: the other way would say the same.
+    rethrow;
+  } catch (_) {
+    // For example a network that blocks the storage address.
+  }
+  final data = await (key.proof
+      ? client.upload.getProofPhoto
+      : client.upload.getPhoto)(key.workspaceId, key.incidentId, key.index);
   return Uint8List.sublistView(data);
-});
+}
 
 final zonesProvider = FutureProvider.autoDispose.family<List<String>, int>((
   ref,

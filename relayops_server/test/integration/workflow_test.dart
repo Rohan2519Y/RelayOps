@@ -597,6 +597,57 @@ void main() {
       ]);
       expect(types(responder), ['connected', 'task_assigned']);
       expect(types(stranger), ['connected']);
+
+      // The admin's screen can show the report from the event alone. The
+      // responder may lose the task again, so gets only a hint.
+      expect(admin.last.incident!.status, IncidentStatus.assigned);
+      expect(admin.last.incident!.assignedMemberId, worker.id);
+      expect(responder.last.incident, isNull);
+      expect(responder.last.incidentId, admin.last.incidentId);
+    });
+
+    test('when connecting then it says whether anything changed', () async {
+      Future<bool?> changed(DateTime? since) async =>
+          (await endpoints.workspaceStream
+                  .watchWorkspace(
+                    team.admin.session,
+                    team.workspaceId,
+                    since: since,
+                  )
+                  .first)
+              .changed;
+
+      expect(await changed(null), isTrue);
+      expect(await changed(DateTime.now()), isFalse);
+      final before = DateTime.now();
+      await team.report();
+      expect(await changed(before), isTrue);
+    });
+
+    test('when a comment is added then no unlocked copy is sent', () async {
+      final incident = await team.report();
+      final events = <WorkspaceEvent>[];
+      final connected = Completer<void>();
+      final subscription = endpoints.workspaceStream
+          .watchWorkspace(team.admin.session, team.workspaceId)
+          .listen((event) {
+            events.add(event);
+            if (!connected.isCompleted) connected.complete();
+          });
+      addTearDown(subscription.cancel);
+      await connected.future;
+
+      await endpoints.incident.addComment(
+        team.admin.session,
+        team.workspaceId,
+        incident.id!,
+        'On my way',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(events.last.eventType, 'comment_added');
+      expect(events.last.incidentId, incident.id);
+      expect(events.last.incident, isNull);
     });
   });
 
@@ -611,6 +662,10 @@ void main() {
       });
 
       tearDown(() async {
+        await RateLimit.db.deleteWhere(
+          sessionBuilder.build(),
+          where: (_) => Constant.bool(true),
+        );
         await Workspace.db.deleteWhere(
           sessionBuilder.build(),
           where: (_) => Constant.bool(true),

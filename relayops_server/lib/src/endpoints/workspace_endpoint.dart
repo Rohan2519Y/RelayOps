@@ -13,13 +13,15 @@ import '../util/rate_limiter.dart';
 import '../util/validators.dart';
 
 class WorkspaceEndpoint extends Endpoint {
-  static final _createLimiter = AttemptLimiter(
+  static const _createLimiter = AttemptLimiter(
+    'workspace-create',
     limit: 5,
-    window: const Duration(hours: 1),
+    window: Duration(hours: 1),
   );
-  static final _joinLimiter = AttemptLimiter(
+  static const _joinLimiter = AttemptLimiter(
+    'workspace-join',
     limit: 5,
-    window: const Duration(minutes: 10),
+    window: Duration(minutes: 10),
   );
 
   @override
@@ -45,7 +47,7 @@ class WorkspaceEndpoint extends Endpoint {
         message: 'Unknown workspace template.',
       );
     }
-    _createLimiter.acquire(authUserId.toString());
+    await _createLimiter.acquire(session, authUserId.toString());
     final displayName = await _displayName(session, authUserId);
 
     // A clash on the invite code aborts the whole transaction, so retry it all.
@@ -94,7 +96,7 @@ class WorkspaceEndpoint extends Endpoint {
   ) async {
     final authUserId = WorkspaceGuard.requireUser(session);
     final limiterKey = authUserId.toString();
-    _joinLimiter.acquire(limiterKey);
+    await _joinLimiter.acquire(session, limiterKey);
 
     final code = normalizeInviteCode(inviteCode);
     final workspace = code.length == inviteCodeLength
@@ -109,7 +111,7 @@ class WorkspaceEndpoint extends Endpoint {
         message: 'That invite code is not valid.',
       );
     }
-    _joinLimiter.release(limiterKey);
+    await _joinLimiter.release(session, limiterKey);
 
     Future<WorkspaceMember?> findMember() => WorkspaceMember.db.findFirstRow(
       session,
@@ -176,6 +178,8 @@ class WorkspaceEndpoint extends Endpoint {
     Session session,
     int workspaceId,
   ) async {
+    // Taken before reading, so a change made meanwhile counts as later.
+    final loadedAt = DateTime.now().toUtc();
     final summary = await getWorkspace(session, workspaceId);
     switch (summary.role) {
       case MemberRole.admin:
@@ -191,6 +195,7 @@ class WorkspaceEndpoint extends Endpoint {
         ).wait;
         return WorkspaceHome(
           summary: summary,
+          loadedAt: loadedAt,
           incidents: incidents,
           dashboard: dashboard,
           metadata: metadata,
@@ -203,6 +208,7 @@ class WorkspaceEndpoint extends Endpoint {
         ).wait;
         return WorkspaceHome(
           summary: summary,
+          loadedAt: loadedAt,
           tasks: tasks,
           profile: profile,
           zones: zones,
@@ -210,6 +216,7 @@ class WorkspaceEndpoint extends Endpoint {
       case MemberRole.reporter:
         return WorkspaceHome(
           summary: summary,
+          loadedAt: loadedAt,
           incidents: await IncidentEndpoint().listIncidents(
             session,
             workspaceId,

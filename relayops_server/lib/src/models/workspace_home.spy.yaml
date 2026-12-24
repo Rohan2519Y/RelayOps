@@ -3,6 +3,8 @@
 class: WorkspaceHome
 fields:
   summary: WorkspaceSummary
+  ### Server time just before the data was read. Pass it to watchWorkspace.
+  loadedAt: DateTime
   ### The newest incidents the caller may see (admins and reporters).
   incidents: List<Incident>?
   ### Admins only.

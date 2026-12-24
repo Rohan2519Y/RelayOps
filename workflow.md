@@ -258,3 +258,14 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [X] `HedgedClient`: a read still waiting after 550 ms is sent again, first answer wins, a failed read is tried once more; writes and photos never repeated; 6 unit tests. Live result over 120 reads: mean 492 to 461 ms, p90 483 to 466 ms; 4 of 8 retried reads escaped the 1.5 s spike
 - [X] Deployed 23 December (rollout succeeded, live bundle matches the build, logs clean). Not tried in a running app or on the phone (unit tests, analyzer and live API checks only)
 
+## Architecture review fixes (24 December)
+
+- [X] Cached roles and rules are cleared on every server instance through Redis; changing people's roles never trusts a cached role
+- [X] Rate limits counted in the database (`rate_limit` table, one statement): shared by all instances, no growing memory, expired rows removed by the sweeper
+- [X] Live events carry the changed report: lists and board columns update without a request; counters read at most every 4 s; reconnects are spread out
+- [X] Opening a workspace no longer reloads everything when the live stream connects (`since` / `changed`): 1 request plus the detail preloads, checked in Chrome for all three roles
+- [X] Photos download straight from storage through 5-minute links, with the old way as a fallback; the size is checked before a file is loaded
+- [X] Two real server processes with Redis (`dart run tool/cluster_check.dart` in `relayops_flutter`): live update across servers 70 ms, demoted admin refused after 56 ms, limit of 10 held over both. Without Redis the first two fail, as expected
+- [X] Clicked through in Chrome against a local server as admin, responder and reporter: sign in, file a report (admin sees it after 232 ms), start work, proof photo, resolve (admin sees it after 124 ms), open the photo; no console errors
+- [X] Server tests 79, app tests 17, load test: no slower (one more statement per report, for the shared limit)
+- [ ] Not deployed. It has a migration (new table and index, nothing removed). Whether the cloud storage lets a browser read its links is only known after a deploy; if not, photos fall back to the server

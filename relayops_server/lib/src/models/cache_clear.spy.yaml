@@ -1,0 +1,6 @@
+### Tells the other server instances to drop a cached entry.
+class: CacheClear
+serverOnly: true
+fields:
+  ### Null clears everything.
+  key: String?

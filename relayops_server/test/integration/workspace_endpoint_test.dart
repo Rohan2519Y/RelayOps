@@ -208,6 +208,10 @@ void main() {
     'Given simultaneous requests',
     (sessionBuilder, endpoints) {
       tearDown(() async {
+        await RateLimit.db.deleteWhere(
+          sessionBuilder.build(),
+          where: (_) => Constant.bool(true),
+        );
         await Workspace.db.deleteWhere(
           sessionBuilder.build(),
           where: (_) => Constant.bool(true),

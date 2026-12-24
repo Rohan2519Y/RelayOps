@@ -1317,6 +1317,43 @@ class Endpoints extends _is.EndpointDispatch {
                     params['index'],
                   ),
         ),
+        'getPhotoLink': _is.MethodConnector(
+          name: 'getPhotoLink',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'incidentId': _is.ParameterDescription(
+              name: 'incidentId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'index': _is.ParameterDescription(
+              name: 'index',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'proof': _is.ParameterDescription(
+              name: 'proof',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['upload'] as _ik1hmt14.UploadEndpoint)
+                  .getPhotoLink(
+                    session,
+                    params['workspaceId'],
+                    params['incidentId'],
+                    params['index'],
+                    proof: params['proof'],
+                  ),
+        ),
         'getProofUploadDescription': _is.MethodConnector(
           name: 'getProofUploadDescription',
           params: {
@@ -1541,6 +1578,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'since': _is.ParameterDescription(
+              name: 'since',
+              type: _is.getType<DateTime?>(),
+              nullable: true,
+            ),
           },
           streamParams: {},
           returnType: _is.MethodStreamReturnType.streamType,
@@ -1555,6 +1597,7 @@ class Endpoints extends _is.EndpointDispatch {
                       .watchWorkspace(
                         session,
                         params['workspaceId'],
+                        since: params['since'],
                       ),
         ),
       },

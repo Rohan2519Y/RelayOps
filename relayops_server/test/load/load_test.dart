@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:relayops_server/src/generated/protocol.dart';
+import 'package:serverpod/serverpod.dart' show Constant;
 import 'package:test/test.dart';
 
 import '../integration/test_tools/serverpod_test_tools.dart';
@@ -57,6 +58,10 @@ void main() {
       });
 
       tearDown(() async {
+        await RateLimit.db.deleteWhere(
+          sessionBuilder.build(),
+          where: (_) => Constant.bool(true),
+        );
         await Workspace.db.deleteWhere(
           sessionBuilder.build(),
           where: (t) => t.id.equals(team.workspaceId),
@@ -338,6 +343,10 @@ Future<String> _soloRun(
     }
     return out.toString();
   } finally {
+    await RateLimit.db.deleteWhere(
+      sessionBuilder.build(),
+      where: (_) => Constant.bool(true),
+    );
     await Workspace.db.deleteWhere(
       sessionBuilder.build(),
       where: (t) => t.id.equals(team.workspaceId),
