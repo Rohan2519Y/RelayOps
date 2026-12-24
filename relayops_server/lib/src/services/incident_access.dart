@@ -39,6 +39,18 @@ class IncidentAccess {
     throw WorkspaceGuard.notFound('Incident');
   }
 
+  /// True for incidents [member] has or had a task on, for use in a list query.
+  /// The database does the matching, so no list of ids is read first.
+  static Expression assignedTo(WorkspaceMember member, IncidentTable t) {
+    final statuses = taskStatusesWithAccess.map((s) => "'${s.name}'").join(',');
+    return Expression(
+      '${t.id} IN (SELECT "incidentId" FROM task '
+      'WHERE "workspaceId" = ${member.workspaceId} '
+      'AND "assigneeMemberId" = ${member.id!} '
+      'AND status IN ($statuses))',
+    );
+  }
+
   /// Admins may cancel anything not yet resolved. Reporters may cancel their
   /// own report until it is accepted. Responders may not cancel.
   static bool canCancel(WorkspaceMember member, Incident incident) =>

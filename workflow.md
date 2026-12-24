@@ -270,3 +270,7 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [X] Server tests 79, app tests 17, load test: no slower (one more statement per report, for the shared limit)
 - [X] Deployed 24 December (rollout succeeded, live bundle matches the build). Checked in Chrome on the live site as admin and responder: live update after 1.1 s, photo loaded straight from Google storage, no console errors
 - [x] Browser reads were sent twice on the live site, because each needed a permission check first and passed the 550 ms retry limit. Browsers now remember the check for 2 hours and the retry is phone-only. Deployed 24 December; repeat requests in Chrome went from a median of 1844 ms to 469 ms (8 samples each, network spikes of about 1.5 s remain)
+- [x] A responder's report list is matched inside the database: one query less, and no limit of 500 tasks
+- [x] The sign-up email check is limited per visitor (60 a minute) and in total (600), so one person cannot use it up for everyone; checked on a real local server
+- [x] An admin changing a role no longer overwrites an availability change saved at the same moment (the new test fails without the lock)
+- [x] Server tests 81, analyzer clean

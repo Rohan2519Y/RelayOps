@@ -473,6 +473,45 @@ void main() {
       expect(incident.assignedMemberId, cleaner.id);
     });
 
+    test('when a responder has over 500 old tasks they see them all', () async {
+      final worker = await team.responder(zone: 'Lobby');
+      final colleague = await team.responder();
+      final session = sessionBuilder.build();
+      final first = await team.report();
+      final task = (await team.taskOf(worker)).task;
+      final many = await Incident.db.insert(session, [
+        for (var i = 0; i < 510; i++)
+          first.copyWith(id: null, title: 'Old report $i'),
+      ]);
+      await Task.db.insert(session, [
+        for (final incident in many)
+          task.copyWith(
+            id: null,
+            incidentId: incident.id!,
+            status: TaskStatus.completed,
+          ),
+      ]);
+
+      Future<List<Incident>> oldest(Person who) =>
+          endpoints.incident.listIncidents(
+            who.session,
+            team.workspaceId,
+            oldestFirst: true,
+          );
+      expect((await oldest(worker)).first.id, first.id);
+      expect(await oldest(colleague), isEmpty);
+
+      // Losing the task takes the report off the list.
+      await endpoints.task.declineTask(
+        worker.session,
+        team.workspaceId,
+        task.id!,
+        'On leave',
+      );
+      expect((await oldest(worker)).first.id, many.first.id);
+      expect((await oldest(colleague)).single.id, first.id);
+    });
+
     test('when a responder is demoted their work moves on', () async {
       final first = await team.responder(zone: 'Lobby');
       final second = await team.responder();

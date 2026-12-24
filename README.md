@@ -106,7 +106,7 @@ Every status change goes through one state machine (`incident_state_machine.dart
 | Web server and middleware                     | Serves the Flutter web build with a gzip middleware (3.7 MB to 1.1 MB)                                         |
 | Serverpod Cloud (`scloud`)                    | Deployment, logs, variables                                                                                    |
 | Server cache (`session.caches.local`)         | Member rows (15 s) and workspace rules (10 min), cleared on every instance when they change                     |
-| Testing tools (`withServerpod`)               | 79 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
+| Testing tools (`withServerpod`)               | 81 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
 
 ## Performance choices
 
@@ -204,7 +204,7 @@ The demo passwords are public by design so judges can try the app. Anything crea
 - **Escalation timers on the Starter plan.** Future calls are not available there, so timers inside the server do the job. The server also sleeps when idle, so the first request after a quiet period can take about 16 seconds.
 - **Rate limits use a fixed window**, counted in the database for all instances together. Around the moment a window ends, up to twice the limit can pass.
 - **Rule-based triage.** Keywords, not machine learning. It is predictable and testable, and it handles the vocabulary of the built-in templates only.
-- **Sign-up reveals whether an email is registered**, so the app can say "already registered" instead of silently sending a code. The check is rate limited.
+- **Sign-up reveals whether an email is registered**, so the app can say "already registered" instead of silently sending a code. The check is rate limited per visitor, with a higher limit for everyone together.
 - **Demo accounts are public.**
 
 ## Next steps and scale plan

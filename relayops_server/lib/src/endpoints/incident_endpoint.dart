@@ -124,19 +124,6 @@ class IncidentEndpoint extends Endpoint {
   }) async {
     final member = await WorkspaceGuard.requireMember(session, workspaceId);
     final term = _searchPattern(search);
-    final assigned = <int>{};
-    if (member.role == MemberRole.responder) {
-      final tasks = await Task.db.find(
-        session,
-        where: (t) =>
-            t.workspaceId.equals(workspaceId) &
-            t.assigneeMemberId.equals(member.id!) &
-            t.status.inSet(IncidentAccess.taskStatusesWithAccess),
-        orderBy: (t) => t.id.desc(),
-        limit: 500,
-      );
-      assigned.addAll(tasks.map((task) => task.incidentId));
-    }
     return Incident.db.find(
       session,
       where: (t) {
@@ -163,7 +150,8 @@ class IncidentEndpoint extends Endpoint {
         }
         if (member.role == MemberRole.admin) return where;
         final own = t.reporterMemberId.equals(member.id!);
-        return where & (assigned.isEmpty ? own : own | t.id.inSet(assigned));
+        if (member.role != MemberRole.responder) return where & own;
+        return where & (own | IncidentAccess.assignedTo(member, t));
       },
       orderBy: (t) => oldestFirst == true ? t.id : t.id.desc(),
       limit: (limit ?? 20).clamp(1, _maxPageSize),

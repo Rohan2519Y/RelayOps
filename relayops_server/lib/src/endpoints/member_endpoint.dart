@@ -91,7 +91,15 @@ class MemberEndpoint extends Endpoint {
         lockMode: LockMode.forUpdate,
         transaction: transaction,
       );
-      final target = await _find(session, workspaceId, memberId, transaction);
+      // Locked too: the whole row is written back, and the member may be
+      // changing their own availability or zone right now.
+      final target = await _find(
+        session,
+        workspaceId,
+        memberId,
+        transaction: transaction,
+        lockMode: LockMode.forUpdate,
+      );
       if (role != MemberRole.admin &&
           admins.length == 1 &&
           admins.single.id == memberId) {
@@ -228,13 +236,15 @@ class MemberEndpoint extends Endpoint {
   Future<WorkspaceMember> _find(
     Session session,
     int workspaceId,
-    int memberId, [
+    int memberId, {
     Transaction? transaction,
-  ]) async {
+    LockMode? lockMode,
+  }) async {
     final member = await WorkspaceMember.db.findFirstRow(
       session,
       where: (t) => t.id.equals(memberId) & t.workspaceId.equals(workspaceId),
       transaction: transaction,
+      lockMode: lockMode,
     );
     if (member == null) throw WorkspaceGuard.notFound('Member');
     return member;
