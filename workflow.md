@@ -274,3 +274,4 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] The sign-up email check is limited per visitor (60 a minute) and in total (600), so one person cannot use it up for everyone; checked on a real local server
 - [x] An admin changing a role no longer overwrites an availability change saved at the same moment (the new test fails without the lock)
 - [x] Server tests 81, analyzer clean
+- [x] Deployed 24 December (evening, rollout succeeded). Checked in Chrome on the live site as admin and responder: live update, photo from storage, no browser errors. Serverpod's start-up database check timed out once on the temporary rollout copy (1 of 24 starts); the running server started cleanly
