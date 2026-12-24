@@ -268,4 +268,5 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [X] Two real server processes with Redis (`dart run tool/cluster_check.dart` in `relayops_flutter`): live update across servers 70 ms, demoted admin refused after 56 ms, limit of 10 held over both. Without Redis the first two fail, as expected
 - [X] Clicked through in Chrome against a local server as admin, responder and reporter: sign in, file a report (admin sees it after 232 ms), start work, proof photo, resolve (admin sees it after 124 ms), open the photo; no console errors
 - [X] Server tests 79, app tests 17, load test: no slower (one more statement per report, for the shared limit)
-- [ ] Not deployed. It has a migration (new table and index, nothing removed). Whether the cloud storage lets a browser read its links is only known after a deploy; if not, photos fall back to the server
+- [X] Deployed 24 December (rollout succeeded, live bundle matches the build). Checked in Chrome on the live site as admin and responder: live update after 1.1 s, photo loaded straight from Google storage, no console errors
+- [ ] Found on the live site: reads are sent twice from a browser. Each needs a permission check first, so most pass the 550 ms retry limit
