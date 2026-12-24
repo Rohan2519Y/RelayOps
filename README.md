@@ -157,7 +157,8 @@ On Serverpod Cloud the time a user feels is mostly the network. The project runs
 - **Instant taps**: buttons change the screen at once and save in the background.
 - **Instant screens**: opening a report shows what the list already had, and the details of the first reports on a list are loaded a moment after the list shows.
 - **One request to open a workspace** instead of two after another.
-- **Slow reads are tried twice** (`HedgedClient`): a read still waiting after 550 ms is sent again and the first answer wins. Measured on the live server over 120 reads: mean 492 to 461 ms, 90th percentile 483 to 466 ms; of 8 retried reads, 4 finished in 0.6 to 1.05 s instead of about 1.5 s and 4 were still slow, because a slow spell often hits both tries. Only reads are repeated.
+- **Browser permission checks are remembered** for two hours (`browser_permission.dart`). The web app and the API have different addresses, so a browser asks before calling each method, which costs a full round trip.
+- **Slow reads are tried twice** in the phone app (`HedgedClient`): a read still waiting after 550 ms is sent again and the first answer wins. Measured on the live server over 120 reads: mean 492 to 461 ms, 90th percentile 483 to 466 ms; of 8 retried reads, 4 finished in 0.6 to 1.05 s instead of about 1.5 s and 4 were still slow, because a slow spell often hits both tries. Only reads are repeated.
 
 ## Test
 

@@ -8,13 +8,14 @@ import 'src/generated/serverpod.dart';
 import 'src/seed/demo_seed.dart';
 import 'src/services/scheduler.dart';
 import 'src/services/server_cache.dart';
+import 'src/web/browser_permission.dart';
 import 'src/web/compression.dart';
 
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
   // with your project's generated code.
-  final pod = Serverpod(args);
+  final pod = Serverpod(args, httpOptionsResponseHeaders: browserPermission);
 
   // Initialize authentication services for the server.
   // Token managers will be used to validate and issue authentication keys,

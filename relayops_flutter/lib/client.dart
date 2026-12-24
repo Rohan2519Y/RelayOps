@@ -39,8 +39,10 @@ Future<void> initializeClient() async {
           await serverUrl,
           // A sleeping cloud server can take longer than the default to wake.
           connectionTimeout: const Duration(seconds: 40),
-          // Reads that are slow get a second try (see HedgedClient).
-          httpClientOverride: HedgedClient(http.Client()),
+          // Reads that are slow get a second try (see HedgedClient). Not in a
+          // browser: there a first call also waits for a permission check, so
+          // nearly every one would look slow and be sent twice.
+          httpClientOverride: kIsWeb ? null : HedgedClient(http.Client()),
         )
         ..connectivityMonitor = FlutterConnectivityMonitor()
         ..authSessionManager = FlutterAuthSessionManager();
