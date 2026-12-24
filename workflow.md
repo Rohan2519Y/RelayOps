@@ -269,4 +269,4 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [X] Clicked through in Chrome against a local server as admin, responder and reporter: sign in, file a report (admin sees it after 232 ms), start work, proof photo, resolve (admin sees it after 124 ms), open the photo; no console errors
 - [X] Server tests 79, app tests 17, load test: no slower (one more statement per report, for the shared limit)
 - [X] Deployed 24 December (rollout succeeded, live bundle matches the build). Checked in Chrome on the live site as admin and responder: live update after 1.1 s, photo loaded straight from Google storage, no console errors
-- [ ] Found on the live site: reads are sent twice from a browser. Each needs a permission check first, so most pass the 550 ms retry limit
+- [x] Browser reads were sent twice on the live site, because each needed a permission check first and passed the 550 ms retry limit. Browsers now remember the check for 2 hours and the retry is phone-only. Deployed 24 December; repeat requests in Chrome went from a median of 1844 ms to 469 ms (8 samples each, network spikes of about 1.5 s remain)
