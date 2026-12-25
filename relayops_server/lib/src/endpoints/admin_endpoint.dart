@@ -114,12 +114,6 @@ class AdminEndpoint extends Endpoint {
       '${session.authenticated?.userIdentifier}',
     );
     await DemoSeed.reset(session, workspaceId);
-    // The reset rewrites members in bulk.
-    await ServerCache.clearAll(session);
-    await EventBus.publish(
-      session,
-      WorkspaceEvent(eventType: 'demo_reset', workspaceId: workspaceId),
-    );
   }
 
   Future<WorkspaceMetadata> workspaceMetadata(
@@ -354,7 +348,8 @@ class AdminEndpoint extends Endpoint {
     final rows = await session.db.unsafeQuery(
       '''
       WITH win AS (
-        SELECT id, "createdAt", "resolvedAt", "categoryKey" FROM incident
+        SELECT id, "createdAt", "resolvedAt", "categoryKey", "zoneName"
+        FROM incident
         WHERE "workspaceId" = @workspace
           AND ("createdAt" >= @since OR "resolvedAt" >= @since)
       )
@@ -368,6 +363,10 @@ class AdminEndpoint extends Endpoint {
       UNION ALL
       SELECT 'category', NULL, "categoryKey", count(*), NULL
       FROM win WHERE "createdAt" >= @since AND "categoryKey" IS NOT NULL
+      GROUP BY 3
+      UNION ALL
+      SELECT 'zone', NULL, "zoneName", count(*), NULL
+      FROM win WHERE "createdAt" >= @since AND "zoneName" IS NOT NULL
       GROUP BY 3
       UNION ALL
       SELECT 'responder', NULL, m."displayName", count(*), NULL
@@ -386,6 +385,7 @@ class AdminEndpoint extends Endpoint {
     final reported = <DateTime, int>{};
     final resolved = <DateTime, int>{};
     final categories = <String, int>{};
+    final zones = <String, int>{};
     final byResponder = <String, int>{};
     var reportedTotal = 0;
     var resolvedTotal = 0;
@@ -408,6 +408,8 @@ class AdminEndpoint extends Endpoint {
           resolveSeconds += map['seconds'] as double;
         case 'category':
           categories[map['name'] as String] = n;
+        case 'zone':
+          zones[map['name'] as String] = n;
         case 'responder':
           byResponder.update(
             map['name'] as String,
@@ -436,6 +438,7 @@ class AdminEndpoint extends Endpoint {
           ),
       ],
       categories: top(categories),
+      zones: top(zones),
       responders: top(byResponder),
       reported: reportedTotal,
       resolved: resolvedTotal,

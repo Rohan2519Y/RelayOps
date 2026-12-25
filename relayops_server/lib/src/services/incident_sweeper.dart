@@ -1,6 +1,7 @@
 import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
+import '../seed/demo_seed.dart';
 import '../util/rate_limiter.dart';
 import 'assignment_service.dart';
 import 'escalation_service.dart';
@@ -39,6 +40,17 @@ class IncidentSweeper {
     if (rows.first.toColumnMap()['got'] != true) return false;
     await AttemptLimiter.cleanUp(session);
     await _sweepOnce(session, triage: triage, assign: assign, now: now);
+    try {
+      await DemoSeed.resetIfQuiet(session, now: now);
+    } catch (error, stackTrace) {
+      // The demo must never get in the way of real work.
+      session.log(
+        'The demo was not reset',
+        level: LogLevel.warning,
+        exception: error,
+        stackTrace: stackTrace,
+      );
+    }
     return true;
   });
 

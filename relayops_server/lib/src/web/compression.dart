@@ -16,7 +16,9 @@ Middleware gzipMiddleware() => (Handler next) {
     if (result is! Response || result.statusCode != 200) return result;
     if (result.headers['content-encoding'] != null) return result;
     final accepts = req.headers['accept-encoding']?.join(',') ?? '';
-    if (!accepts.contains('gzip') || !_compressible(req.url.path)) {
+    final path = req.url.path;
+    if (!(accepts.contains('gzip') || _alwaysPacked(path)) ||
+        !_compressible(path)) {
       return result;
     }
 
@@ -45,6 +47,12 @@ Middleware gzipMiddleware() => (Handler next) {
 };
 
 const _skip = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'woff', 'woff2'};
+
+/// Serverpod Cloud's CDN does not pass on what the browser accepts, and packs
+/// text files itself but not these. Every browser that can run the app accepts
+/// gzip, so they are sent packed to everyone.
+bool _alwaysPacked(String path) =>
+    path.endsWith('.wasm') || path.endsWith('.ttf') || path.endsWith('.otf');
 
 /// Images and fonts that are already compressed gain nothing.
 bool _compressible(String path) {

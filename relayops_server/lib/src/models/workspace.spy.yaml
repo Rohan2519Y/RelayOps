@@ -9,6 +9,8 @@ fields:
   templateKey: String
   createdByUserId: UuidValue
   createdAt: DateTime, default=now
+  ### When the demo data was last written. Null in every other workspace.
+  demoResetAt: DateTime?
 indexes:
   workspace_invite_code_idx:
     fields: inviteCode

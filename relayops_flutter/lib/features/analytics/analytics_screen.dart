@@ -146,6 +146,14 @@ class _Body extends ConsumerWidget {
             color: AppColors.accentLight,
           ),
         ],
+        if (summary.zones.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _Ranking(
+            title: Strings.byZone,
+            rows: summary.zones,
+            color: AppColors.accentLight,
+          ),
+        ],
         if (summary.responders.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
           _Ranking(

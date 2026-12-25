@@ -10,6 +10,7 @@ import 'src/services/scheduler.dart';
 import 'src/services/server_cache.dart';
 import 'src/web/browser_permission.dart';
 import 'src/web/compression.dart';
+import 'src/web/shared_page.dart';
 
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
@@ -58,6 +59,7 @@ void run(List<String> args) async {
   final webDir = Directory('web/app');
   if (pod.config.webServer != null && webDir.existsSync()) {
     pod.webServer.addMiddleware(gzipMiddleware(), '/');
+    pod.webServer.addMiddleware(sharedPageMiddleware(), '/');
     pod.webServer.addRoute(FlutterRoute(webDir));
   }
 

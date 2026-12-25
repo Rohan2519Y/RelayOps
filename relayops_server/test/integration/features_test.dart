@@ -348,6 +348,16 @@ void main() {
       expect(summary.resolved, 0);
       expect(summary.days.last.reported, 2);
       expect(summary.categories, isNotEmpty);
+      await team.report('Parking', 'Water pipe burst near the ramp');
+      final zones = (await endpoints.admin.analytics(
+        team.admin.session,
+        team.workspaceId,
+        7,
+      )).zones;
+      expect(
+        [for (final z in zones) (z.name, z.count)],
+        [('Parking', 2), ('Lobby', 1)],
+      );
       await expectLater(
         endpoints.admin.analytics(
           team.reporter.session,

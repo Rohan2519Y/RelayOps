@@ -79,6 +79,11 @@ flutter:
 
   # Bundled, so no text waits for a download.
   fonts:
+    # On the web Flutter downloads Roboto before the first frame unless the
+    # app has a family with that name. Nothing uses it, so point it at Inter.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-400.ttf

@@ -21,6 +21,7 @@ abstract class AnalyticsSummary
   AnalyticsSummary._({
     required this.days,
     required this.categories,
+    required this.zones,
     required this.responders,
     required this.reported,
     required this.resolved,
@@ -30,6 +31,7 @@ abstract class AnalyticsSummary
   factory AnalyticsSummary({
     required List<_iq2cjjdw.DayCount> days,
     required List<_inpqfg19.NamedCount> categories,
+    required List<_inpqfg19.NamedCount> zones,
     required List<_inpqfg19.NamedCount> responders,
     required int reported,
     required int resolved,
@@ -43,6 +45,9 @@ abstract class AnalyticsSummary
       ),
       categories: _ihnpynzg.Protocol().deserialize<List<_inpqfg19.NamedCount>>(
         jsonSerialization['categories'],
+      ),
+      zones: _ihnpynzg.Protocol().deserialize<List<_inpqfg19.NamedCount>>(
+        jsonSerialization['zones'],
       ),
       responders: _ihnpynzg.Protocol().deserialize<List<_inpqfg19.NamedCount>>(
         jsonSerialization['responders'],
@@ -58,6 +63,9 @@ abstract class AnalyticsSummary
 
   /// Category keys, most reported first.
   List<_inpqfg19.NamedCount> categories;
+
+  /// Zone names, most reported first.
+  List<_inpqfg19.NamedCount> zones;
 
   /// Responder names, most resolved first.
   List<_inpqfg19.NamedCount> responders;
@@ -75,6 +83,7 @@ abstract class AnalyticsSummary
   AnalyticsSummary copyWith({
     List<_iq2cjjdw.DayCount>? days,
     List<_inpqfg19.NamedCount>? categories,
+    List<_inpqfg19.NamedCount>? zones,
     List<_inpqfg19.NamedCount>? responders,
     int? reported,
     int? resolved,
@@ -86,6 +95,7 @@ abstract class AnalyticsSummary
       '__className__': 'AnalyticsSummary',
       'days': days.toJson(valueToJson: (v) => v.toJson()),
       'categories': categories.toJson(valueToJson: (v) => v.toJson()),
+      'zones': zones.toJson(valueToJson: (v) => v.toJson()),
       'responders': responders.toJson(valueToJson: (v) => v.toJson()),
       'reported': reported,
       'resolved': resolved,
@@ -102,6 +112,7 @@ abstract class AnalyticsSummary
       'categories': categories.toJson(
         valueToJson: (v) => v.toJsonForProtocol(),
       ),
+      'zones': zones.toJson(valueToJson: (v) => v.toJsonForProtocol()),
       'responders': responders.toJson(
         valueToJson: (v) => v.toJsonForProtocol(),
       ),
@@ -124,6 +135,7 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
   _AnalyticsSummaryImpl({
     required List<_iq2cjjdw.DayCount> days,
     required List<_inpqfg19.NamedCount> categories,
+    required List<_inpqfg19.NamedCount> zones,
     required List<_inpqfg19.NamedCount> responders,
     required int reported,
     required int resolved,
@@ -131,6 +143,7 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
   }) : super._(
          days: days,
          categories: categories,
+         zones: zones,
          responders: responders,
          reported: reported,
          resolved: resolved,
@@ -144,6 +157,7 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
   AnalyticsSummary copyWith({
     List<_iq2cjjdw.DayCount>? days,
     List<_inpqfg19.NamedCount>? categories,
+    List<_inpqfg19.NamedCount>? zones,
     List<_inpqfg19.NamedCount>? responders,
     int? reported,
     int? resolved,
@@ -153,6 +167,7 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
       days: days ?? this.days.map((e0) => e0.copyWith()).toList(),
       categories:
           categories ?? this.categories.map((e0) => e0.copyWith()).toList(),
+      zones: zones ?? this.zones.map((e0) => e0.copyWith()).toList(),
       responders:
           responders ?? this.responders.map((e0) => e0.copyWith()).toList(),
       reported: reported ?? this.reported,

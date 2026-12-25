@@ -5,6 +5,8 @@ fields:
   days: List<DayCount>
   ### Category keys, most reported first.
   categories: List<NamedCount>
+  ### Zone names, most reported first.
+  zones: List<NamedCount>
   ### Responder names, most resolved first.
   responders: List<NamedCount>
   reported: int

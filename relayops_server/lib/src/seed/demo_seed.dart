@@ -5,6 +5,8 @@ import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 
 import '../generated/protocol.dart';
+import '../services/event_bus.dart';
+import '../services/server_cache.dart';
 import '../util/invite_code.dart';
 import 'templates.dart';
 
@@ -12,7 +14,9 @@ import 'templates.dart';
 /// history, so the app can be shown without any set-up. Three of the people
 /// have logins that the sign-in screen offers as demo buttons.
 ///
-/// Runs when the server starts and does nothing if the demo already exists.
+/// Created when the server starts, if it does not exist yet. Many visitors share
+/// it, so the server puts it back by itself when they have left
+/// ([resetIfQuiet]).
 /// Set `RELAYOPS_DEMO=off` to switch it off.
 class DemoSeed {
   /// The shared password of the demo logins. They protect only demo data.
@@ -22,21 +26,29 @@ class DemoSeed {
   static const reporterEmail = 'demo-reporter@example.com';
   static const workspaceName = 'Greenfield Campus';
 
+  /// No change for this long means that the last visitor has left.
+  static const quietFor = Duration(minutes: 30);
+
+  /// Reset after this long even if nothing was reported, so that the reports
+  /// look recent and changed settings, which leave no trace, are undone.
+  static const refreshAfter = Duration(hours: 6);
+
+  static bool get _off => Platform.environment['RELAYOPS_DEMO'] == 'off';
+
   static Future<void> run(Serverpod pod) async {
-    if (Platform.environment['RELAYOPS_DEMO'] == 'off') return;
+    if (_off) return;
     final session = await pod.createSession(enableLogging: false);
     try {
-      final exists = await EmailAccount.db.findFirstRow(
-        session,
-        where: (t) => t.email.equals(adminEmail),
-      );
-      if (exists != null) return;
-      await session.db.transaction((tx) => _seed(session, tx));
-      session.log('Demo workspace created');
+      if (await create(session)) {
+        session.log('Demo workspace created');
+      } else {
+        // The host stops an idle server, so this is often the first chance.
+        await resetIfQuiet(session);
+      }
     } catch (error, stackTrace) {
       // A failed demo must never stop the server.
       session.log(
-        'Demo workspace was not created',
+        'Demo workspace was not prepared',
         level: LogLevel.warning,
         exception: error,
         stackTrace: stackTrace,
@@ -46,28 +58,109 @@ class DemoSeed {
     }
   }
 
+  /// Returns false if the demo exists already.
+  static Future<bool> create(Session session) async {
+    final exists = await EmailAccount.db.findFirstRow(
+      session,
+      where: (t) => t.email.equals(adminEmail),
+    );
+    if (exists != null) return false;
+    await session.db.transaction((tx) => _seed(session, tx));
+    return true;
+  }
+
+  /// Resets the demo if a visitor changed it and has left, or if it is old.
+  /// Returns whether it did.
+  static Future<bool> resetIfQuiet(Session session, {DateTime? now}) async {
+    if (_off) return false;
+    final id = await _workspaceId(session);
+    if (id == null) return false;
+    final time = now ?? DateTime.now();
+    if (!await _isDue(session, id, time)) return false;
+    return reset(session, id, onlyIfDueAt: time);
+  }
+
+  static Future<bool> _isDue(
+    Session session,
+    int workspaceId,
+    DateTime now, [
+    Transaction? transaction,
+  ]) async {
+    final rows = await session.db.unsafeQuery(
+      '''
+      SELECT w."demoResetAt" AS reset, greatest(
+        (SELECT max("updatedAt") FROM incident WHERE "workspaceId" = w.id),
+        (SELECT max("createdAt") FROM timeline_event WHERE "workspaceId" = w.id)
+      ) AS changed
+      FROM workspace w WHERE w.id = @id
+      ''',
+      parameters: QueryParameters.named({'id': workspaceId}),
+      transaction: transaction,
+    );
+    final row = rows.first.toColumnMap();
+    final reset = row['reset'] as DateTime?;
+    final changed = row['changed'] as DateTime?;
+    if (changed != null && now.difference(changed) < quietFor) return false;
+    return reset == null ||
+        now.difference(reset) >= refreshAfter ||
+        (changed != null && changed.isAfter(reset));
+  }
+
   /// Puts the demo workspace back as it was: the scripted reports are
-  /// re-created from the current time, and the scripted people get their roles,
-  /// skills, zones and availability back. People who joined later stay.
-  static Future<void> reset(Session session, int workspaceId) async {
-    await session.db.transaction((tx) async {
+  /// re-created from the current time, and the scripted people get their names,
+  /// roles, skills, zones and availability back. People who joined later stay.
+  ///
+  /// With [onlyIfDueAt] it does nothing, and returns false, if someone else
+  /// reset or changed the demo in the meantime.
+  static Future<bool> reset(
+    Session session,
+    int workspaceId, {
+    DateTime? onlyIfDueAt,
+  }) async {
+    final done = await session.db.transaction((tx) async {
+      // One reset at a time.
+      await Workspace.db.findById(
+        session,
+        workspaceId,
+        lockMode: LockMode.forUpdate,
+        transaction: tx,
+      );
+      if (onlyIfDueAt != null &&
+          !await _isDue(session, workspaceId, onlyIfDueAt, tx)) {
+        return false;
+      }
       final members = await WorkspaceMember.db.find(
         session,
         where: (t) => t.workspaceId.equals(workspaceId),
+        orderBy: (t) => t.id,
         transaction: tx,
       );
-      final byName = {for (final m in members) m.displayName: m};
-      WorkspaceMember scripted(String name) =>
-          byName[name] ??
+      // Visitors can rename the people they sign in as, or join under a name
+      // that is taken, so go by login where there is one, then by who was first.
+      final accounts = await EmailAccount.db.find(
+        session,
+        where: (t) =>
+            t.email.inSet({adminEmail, responderEmail, reporterEmail}),
+        transaction: tx,
+      );
+      final byUser = {for (final m in members) m.authUserId: m};
+      final byEmail = {for (final a in accounts) a.email: byUser[a.authUserId]};
+      final byName = {for (final m in members.reversed) m.displayName: m};
+      WorkspaceMember scripted(String name, [String? email]) =>
+          (email == null ? byName[name] : byEmail[email])?.copyWith(
+            displayName: name,
+          ) ??
           (throw RelayException(
             code: RelayErrorCode.conflict,
             message: 'The demo cannot be reset: $name was removed.',
           ));
-      final priya = scripted('Priya Nair');
+      final priya = scripted('Priya Nair', adminEmail);
       final responders = [
-        for (final spec in _responders) scripted(spec.name),
+        for (final spec in _responders) scripted(spec.name, spec.email),
       ];
-      final reporters = [for (final (name, _) in _reporters) scripted(name)];
+      final reporters = [
+        for (final (name, email) in _reporters) scripted(name, email),
+      ];
 
       await Incident.db.deleteWhere(
         session,
@@ -115,23 +208,36 @@ class DemoSeed {
         workers,
         people,
       );
+      return true;
     });
+    if (!done) return false;
+    // Members were rewritten in bulk.
+    await ServerCache.clearAll(session);
+    await EventBus.publish(
+      session,
+      WorkspaceEvent(eventType: 'demo_reset', workspaceId: workspaceId),
+    );
+    return true;
   }
 
   /// Whether [workspaceId] is the demo workspace, so that only it can be reset.
-  static Future<bool> isDemo(Session session, int workspaceId) async {
+  static Future<bool> isDemo(Session session, int workspaceId) async =>
+      await _workspaceId(session) == workspaceId;
+
+  /// The first workspace of the demo admin. Visitors who sign in as the admin
+  /// can create more, which are theirs and never reset.
+  static Future<int?> _workspaceId(Session session) async {
     final account = await EmailAccount.db.findFirstRow(
       session,
       where: (t) => t.email.equals(adminEmail),
     );
-    if (account == null) return false;
-    final owner = await WorkspaceMember.db.findFirstRow(
+    if (account == null) return null;
+    final workspace = await Workspace.db.findFirstRow(
       session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) &
-          t.authUserId.equals(account.authUserId),
+      where: (t) => t.createdByUserId.equals(account.authUserId),
+      orderBy: (t) => t.id,
     );
-    return owner != null;
+    return workspace?.id;
   }
 
   static Future<WorkspaceMember> _person(
@@ -278,7 +384,11 @@ class DemoSeed {
           ? null
           : responders[spec.responder!];
       final created = now.subtract(Duration(minutes: spec.ageMinutes));
-      DateTime at(int minutes) => created.add(Duration(minutes: minutes));
+      // Never in the future: that would look like a visitor's change.
+      DateTime at(int minutes) {
+        final time = created.add(Duration(minutes: minutes));
+        return time.isAfter(now) ? now : time;
+      }
 
       final done =
           spec.status == IncidentStatus.resolved ||
@@ -475,6 +585,12 @@ class DemoSeed {
         transaction: tx,
       );
     }
+    await Workspace.db.updateById(
+      session,
+      id,
+      columnValues: (t) => [t.demoResetAt(DateTime.now())],
+      transaction: tx,
+    );
   }
 }
 

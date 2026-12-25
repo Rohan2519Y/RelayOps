@@ -81,6 +81,7 @@ abstract final class Strings {
   static const reportedLabel = 'Reported';
   static const resolvedLabel = 'Resolved';
   static const byCategory = 'By category';
+  static const byZone = 'By zone';
   static const topResponders = 'Top responders';
   static const noAnalytics = 'Nothing to show yet';
   static const noAnalyticsHint = 'Reports and resolutions will appear here.';

@@ -24,6 +24,7 @@ abstract class Workspace
     required this.templateKey,
     required this.createdByUserId,
     DateTime? createdAt,
+    this.demoResetAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
   factory Workspace({
@@ -33,6 +34,7 @@ abstract class Workspace
     required String templateKey,
     required _is.UuidValue createdByUserId,
     DateTime? createdAt,
+    DateTime? demoResetAt,
   }) = _WorkspaceImpl;
 
   factory Workspace.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -47,6 +49,11 @@ abstract class Workspace
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
+      demoResetAt: jsonSerialization['demoResetAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['demoResetAt'],
+            ),
     );
   }
 
@@ -67,6 +74,9 @@ abstract class Workspace
 
   DateTime createdAt;
 
+  /// When the demo data was last written. Null in every other workspace.
+  DateTime? demoResetAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -80,6 +90,7 @@ abstract class Workspace
     String? templateKey,
     _is.UuidValue? createdByUserId,
     DateTime? createdAt,
+    DateTime? demoResetAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -91,6 +102,7 @@ abstract class Workspace
       'templateKey': templateKey,
       'createdByUserId': createdByUserId.toJson(),
       'createdAt': createdAt.toJson(),
+      if (demoResetAt != null) 'demoResetAt': demoResetAt?.toJson(),
     };
   }
 
@@ -137,6 +149,7 @@ class _WorkspaceImpl extends Workspace {
     required String templateKey,
     required _is.UuidValue createdByUserId,
     DateTime? createdAt,
+    DateTime? demoResetAt,
   }) : super._(
          id: id,
          name: name,
@@ -144,6 +157,7 @@ class _WorkspaceImpl extends Workspace {
          templateKey: templateKey,
          createdByUserId: createdByUserId,
          createdAt: createdAt,
+         demoResetAt: demoResetAt,
        );
 
   /// Returns a shallow copy of this [Workspace]
@@ -157,6 +171,7 @@ class _WorkspaceImpl extends Workspace {
     String? templateKey,
     _is.UuidValue? createdByUserId,
     DateTime? createdAt,
+    DateTime? demoResetAt = const _is.$UndefinedDateTime(),
   }) {
     return Workspace(
       id: id is int? ? id : this.id,
@@ -165,6 +180,9 @@ class _WorkspaceImpl extends Workspace {
       templateKey: templateKey ?? this.templateKey,
       createdByUserId: createdByUserId ?? this.createdByUserId,
       createdAt: createdAt ?? this.createdAt,
+      demoResetAt: demoResetAt is _is.UndefinedSentinel
+          ? this.demoResetAt
+          : demoResetAt,
     );
   }
 }
@@ -199,6 +217,12 @@ class WorkspaceUpdateTable extends _is.UpdateTable<WorkspaceTable> {
         table.createdAt,
         value,
       );
+
+  _is.ColumnValue<DateTime, DateTime> demoResetAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.demoResetAt,
+        value,
+      );
 }
 
 class WorkspaceTable extends _is.Table<int?> {
@@ -225,6 +249,10 @@ class WorkspaceTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    demoResetAt = _is.ColumnDateTime(
+      'demoResetAt',
+      this,
+    );
   }
 
   late final WorkspaceUpdateTable updateTable;
@@ -239,6 +267,9 @@ class WorkspaceTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime createdAt;
 
+  /// When the demo data was last written. Null in every other workspace.
+  late final _is.ColumnDateTime demoResetAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -247,6 +278,7 @@ class WorkspaceTable extends _is.Table<int?> {
     templateKey,
     createdByUserId,
     createdAt,
+    demoResetAt,
   ];
 }
 
