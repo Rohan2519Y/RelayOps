@@ -17,8 +17,8 @@ Middleware gzipMiddleware() => (Handler next) {
     if (result.headers['content-encoding'] != null) return result;
     final accepts = req.headers['accept-encoding']?.join(',') ?? '';
     final path = req.url.path;
-    if (!(accepts.contains('gzip') || _alwaysPacked(path)) ||
-        !_compressible(path)) {
+    final always = _alwaysPacked(path);
+    if (!(always || accepts.contains('gzip')) || !_compressible(path)) {
       return result;
     }
 
@@ -33,13 +33,15 @@ Middleware gzipMiddleware() => (Handler next) {
           return all;
         },
       );
-      bytes = Uint8List.fromList(gzip.encode(body.takeBytes()));
+      bytes = Uint8List.fromList(
+        (always ? zlib : gzip).encode(body.takeBytes()),
+      );
       if (etag != null) packed[key] = bytes;
     }
     return result.copyWith(
       body: Body(bytes: bytes, bodyType: result.body.bodyType),
       headers: result.headers.transform((headers) {
-        headers['content-encoding'] = ['gzip'];
+        headers['content-encoding'] = [always ? 'deflate' : 'gzip'];
         headers['vary'] = ['Accept-Encoding'];
       }),
     );
@@ -48,9 +50,9 @@ Middleware gzipMiddleware() => (Handler next) {
 
 const _skip = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'woff', 'woff2'};
 
-/// Serverpod Cloud's CDN does not pass on what the browser accepts, and packs
-/// text files itself but not these. Every browser that can run the app accepts
-/// gzip, so they are sent packed to everyone.
+/// Serverpod Cloud's proxy does not pass on what the browser accepts, unpacks
+/// gzip on the way, and packs only text files again. So these are sent packed to
+/// everyone, as deflate, which it leaves alone and every browser understands.
 bool _alwaysPacked(String path) =>
     path.endsWith('.wasm') || path.endsWith('.ttf') || path.endsWith('.otf');
 
