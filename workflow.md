@@ -282,3 +282,4 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] The demo resets itself 30 minutes after a visitor's last change, and when it is six hours old; renamed people get their names back. Checked by 4 tests and on a real local server, not yet watched on the live site
 - [x] Web app file 3.4 to 1.26 MB and kept by the CDN, page kept by the CDN, unused font gone. Live, in Chrome: first visit 3.2 to 1.3 s, next visits 1.8 to 0.3 s
 - [x] Server tests 85, app tests 17, analyzers clean; deployed 25 December, logs clean
+- [x] Analytics is a tab for admins (bottom bar, side menu on wide screens) instead of an icon at the top; checked in Chrome on both sizes, deployed 25 December
