@@ -43,6 +43,9 @@ Middleware gzipMiddleware() => (Handler next) {
       headers: result.headers.transform((headers) {
         headers['content-encoding'] = [always ? 'deflate' : 'gzip'];
         headers['vary'] = ['Accept-Encoding'];
+        // Pieces would be cut from the unpacked file. A CDN that is offered them
+        // asks for large files that way, and then cannot keep a copy.
+        headers.remove('accept-ranges');
       }),
     );
   };
