@@ -106,7 +106,7 @@ Every status change goes through one state machine (`incident_state_machine.dart
 | Web server and middleware                     | Serves the Flutter web build with a gzip middleware (3.7 MB to 1.1 MB)                                         |
 | Serverpod Cloud (`scloud`)                    | Deployment, logs, variables                                                                                    |
 | Server cache (`session.caches.local`)         | Member rows (15 s) and workspace rules (10 min), cleared on every instance when they change                     |
-| Testing tools (`withServerpod`)               | 81 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
+| Testing tools (`withServerpod`)               | 85 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
 
 ## Performance choices
 
@@ -117,6 +117,7 @@ The main priority of the project is performance and smoothness, using only Flutt
 - **Report creation does one transaction**: triage runs first and the report is saved already sorted, with a lock per zone and category instead of a lock on the whole zone; assignment locks only the candidate responders it can use right now (`FOR UPDATE SKIP LOCKED`).
 - **Realtime without polling or reload storms**: one stream per open workspace. An event carries the changed report, so every open list and board column updates without a request, however many admins are watching. Counters are read again at most every 4 seconds. After a disconnect the app reads everything again, at a slightly random moment, so a server restart is not followed by all clients at once.
 - **App**: cached providers, skeleton loaders, `const` widgets, sliver lists, a hand-painted analytics chart (no chart package), Latin-only Inter fonts (1.3 MB to 175 KB), page transitions kept short.
+- **First load through the CDN**: Serverpod Cloud's proxy unpacks gzip and does not pack WebAssembly again, so the app file arrived at 3.4 MB. It is now sent as deflate (1.26 MB) and the CDN keeps it, and keeps the page too, so a sleeping server no longer delays the splash. An unused font is no longer downloaded. Measured in Chrome from India on the live site: first visit 3.2 to 1.3 s (median of 4 and 6), next visits 1.8 to 0.3 s.
 - **Web**: WebAssembly build, gzip on the server, inline splash screen. Local Lighthouse (mobile): performance 96, accessibility 100, SEO 100, best practices 81. The best-practices warning comes from Flutter's own `Intl.v8BreakIterator` use and is not in this code.
 
 ### Load test
@@ -195,7 +196,7 @@ Release builds of the app use the cloud server; debug builds use a local one (`S
 
 `relayops_server/lib/src/seed/demo_seed.dart` creates the demo workspace in one transaction when the server starts. It does nothing if the demo admin already exists, and a failure is logged without stopping the server. Set the environment variable `RELAYOPS_DEMO=off` to disable it.
 
-The demo passwords are public by design so judges can try the app. Anything created in the demo workspace is visible to everyone who uses it, so the demo admin has **Profile > Reset demo data**: it re-creates the scripted reports and gives the scripted people their roles, skills and availability back. The button only appears in the demo workspace, and the server refuses a reset anywhere else.
+The demo passwords are public by design so judges can try the app. Anything created in the demo workspace is visible to everyone who uses it, so the demo admin has **Profile > Reset demo data**: it re-creates the scripted reports and gives the scripted people their roles, skills and availability back. The button only appears in the demo workspace, and the server refuses a reset anywhere else. The server also resets it by itself: 30 minutes after a visitor's last change, and otherwise once it is six hours old.
 
 ## Known limits (deliberate trade-offs for this version)
 
