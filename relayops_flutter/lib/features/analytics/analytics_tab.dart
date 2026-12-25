@@ -24,36 +24,33 @@ final analyticsProvider = FutureProvider.autoDispose
       return ref.cached(client.admin.analytics(workspaceId, _days));
     });
 
-class AnalyticsScreen extends ConsumerWidget {
-  const AnalyticsScreen({super.key, required this.workspaceId});
+class AnalyticsTab extends ConsumerWidget {
+  const AnalyticsTab(this.workspaceId, {super.key});
 
   final int workspaceId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = analyticsProvider(workspaceId);
-    return Scaffold(
-      appBar: AppBar(title: const Text(Strings.analytics)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ref
-              .watch(provider)
-              .when(
-                skipError: true,
-                loading: () => const SkeletonList(count: 3),
-                error: (error, _) => ErrorRetry(
-                  error: error,
-                  onRetry: () => ref.invalidate(provider),
-                ),
-                data: (summary) => FadeIn(
-                  child: RefreshIndicator(
-                    onRefresh: () => ref.refresh(provider.future),
-                    child: _Body(workspaceId, summary),
-                  ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ref
+            .watch(provider)
+            .when(
+              skipError: true,
+              loading: () => const SkeletonList(count: 3),
+              error: (error, _) => ErrorRetry(
+                error: error,
+                onRetry: () => ref.invalidate(provider),
+              ),
+              data: (summary) => FadeIn(
+                child: RefreshIndicator(
+                  onRefresh: () => ref.refresh(provider.future),
+                  child: _Body(workspaceId, summary),
                 ),
               ),
-        ),
+            ),
       ),
     );
   }

@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:relayops_client/relayops_client.dart';
 
 import '../../client.dart';
-import '../analytics/analytics_screen.dart';
+import '../analytics/analytics_tab.dart';
 import '../incidents/incident_providers.dart';
 import '../workspace/data_providers.dart';
 import '../workspace/workspace_providers.dart';

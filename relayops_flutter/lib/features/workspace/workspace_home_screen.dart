@@ -10,6 +10,7 @@ import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/states.dart';
+import '../analytics/analytics_tab.dart';
 import '../dashboard/dashboard_tab.dart';
 import '../incidents/incident_list.dart';
 import '../incidents/incident_providers.dart';
@@ -98,6 +99,11 @@ class _ShellState extends ConsumerState<_Shell>
             body: DashboardTab(id),
           ),
           (
+            label: Strings.analytics,
+            icon: Icons.insights_outlined,
+            body: AnalyticsTab(id),
+          ),
+          (
             label: Strings.team,
             icon: Icons.groups_outlined,
             body: TeamTab(summary),
@@ -133,6 +139,7 @@ class _ShellState extends ConsumerState<_Shell>
     ref.invalidate(myTasksProvider);
     ref.invalidate(dashboardProvider(id));
     ref.invalidate(membersProvider(id));
+    ref.invalidate(analyticsProvider(id));
   }
 
   @override
@@ -140,8 +147,11 @@ class _ShellState extends ConsumerState<_Shell>
     final tabs = _tabs();
     final id = widget.summary.workspaceId;
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final admin = widget.summary.role == MemberRole.admin;
-    final lastTab = _selected == tabs.length - 1;
+    // Not where it would only cover the content.
+    final canReport = !const {
+      Strings.analytics,
+      Strings.profile,
+    }.contains(tabs[_selected].label);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.summary.name),
@@ -151,12 +161,6 @@ class _ShellState extends ConsumerState<_Shell>
             icon: const Icon(Icons.refresh),
             onPressed: _refreshAll,
           ),
-          if (admin)
-            IconButton(
-              tooltip: Strings.analytics,
-              icon: const Icon(Icons.insights_outlined),
-              onPressed: () => context.go(Routes.analytics(id)),
-            ),
           Padding(
             padding: const EdgeInsets.only(
               left: AppSpacing.sm,
@@ -212,13 +216,13 @@ class _ShellState extends ConsumerState<_Shell>
           ),
         ],
       ),
-      floatingActionButton: lastTab
-          ? null
-          : FloatingActionButton.extended(
+      floatingActionButton: canReport
+          ? FloatingActionButton.extended(
               onPressed: () => context.go(Routes.report(id)),
               icon: const Icon(Icons.add_alert_outlined),
               label: const Text(Strings.reportIssue),
-            ),
+            )
+          : null,
       bottomNavigationBar: wide
           ? null
           : NavigationBar(

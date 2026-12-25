@@ -4,7 +4,6 @@ import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../client.dart';
 import '../features/onboarding/onboarding_screen.dart';
-import '../features/analytics/analytics_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/incidents/incident_screen.dart';
 import '../features/incidents/report_screen.dart';
@@ -22,7 +21,6 @@ abstract final class Routes {
   static const join = '/join';
   static String workspace(int id) => '/w/$id';
   static String report(int id) => '/w/$id/report';
-  static String analytics(int id) => '/w/$id/analytics';
   static String incident(int id, int incidentId) => '/w/$id/i/$incidentId';
 }
 
@@ -70,11 +68,10 @@ GoRouter buildRouter() => GoRouter(
                 workspaceId: int.parse(state.pathParameters['id']!),
               ),
             ),
+            // A tab now. Old links open the workspace.
             GoRoute(
               path: 'analytics',
-              builder: (_, state) => AnalyticsScreen(
-                workspaceId: int.parse(state.pathParameters['id']!),
-              ),
+              redirect: (_, state) => '/w/${state.pathParameters['id']}',
             ),
             GoRoute(
               path: 'i/:incidentId',
