@@ -80,19 +80,6 @@ abstract final class Strings {
     'Private workspaces',
     'Each team only ever sees its own reports, people and photos.',
   );
-  static const homeSpeedTitle = 'Built to be fast';
-  static const speedOpen = (
-    '1.3 s',
-    'to open this app for the first time, measured on the live site',
-  );
-  static const speedLoad = (
-    '200',
-    'reports sent at the same moment, all saved in about a second in our load test',
-  );
-  static const speedQuery = (
-    '1 query',
-    'for every number on the dashboard, however many reports there are',
-  );
   static const builtWith = 'Built with Flutter and Serverpod';
   static const demoTitle = 'Try it now';
   static const demoHint =

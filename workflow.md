@@ -286,7 +286,7 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 
 ## Home page, target times and notifications (26 December)
 
-- [x] Home page before sign-in: what the app does, an example report going through its steps, three demo buttons, features and measured numbers. No images or packages added. It replaces the three introduction slides. Fits from 320 to 1440 wide and with large text (tests), looked at in Chrome
+- [x] Home page before sign-in: what the app does, an example report going through its steps, three demo buttons and features (the speed numbers were taken off again at the owner's request). No images or packages added. It replaces the three introduction slides. Fits from 320 to 1440 wide and with large text (tests), looked at in Chrome
 - [x] Target time per priority, time left or "late" on every card, overdue counter and filter, "fixed in time" share; the server marks a late report once and tells the admins and the assignee. The mark does not count as a visitor, so it does not trigger the demo reset (test)
 - [x] Notifications: one statement per change, private to each reader (tests), live unread count on the bell, mark one or all as read, deleted after 30 days
 - [x] Upgrade tried on a database made from the previous version's schema; it only adds columns and a table

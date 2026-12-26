@@ -41,9 +41,6 @@ class HomePage extends StatelessWidget {
               const _Section(Strings.homeFeaturesTitle),
               const _Grid(minWidth: 300, children: _features),
               _gap,
-              const _Section(Strings.homeSpeedTitle),
-              const _Grid(minWidth: 220, children: _numbers),
-              _gap,
               const _Start(),
               const SizedBox(height: 48),
               Text(
@@ -73,12 +70,6 @@ class HomePage extends StatelessWidget {
     _Point(Icons.merge_type, Strings.homeDuplicates),
     _Point(Icons.bolt_outlined, Strings.homeLive),
     _Point(Icons.lock_outline, Strings.homePrivate),
-  ];
-
-  static const _numbers = [
-    _Number(Strings.speedOpen),
-    _Number(Strings.speedLoad),
-    _Number(Strings.speedQuery),
   ];
 }
 
@@ -235,39 +226,6 @@ class _Point extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Number extends StatelessWidget {
-  const _Number(this.words);
-
-  final (String, String) words;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (number, text) = words;
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.xs,
-        children: [
-          Text(
-            number,
-            style: theme.textTheme.displaySmall?.copyWith(
-              color: AppColors.accentLight,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            text,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.textMuted,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
