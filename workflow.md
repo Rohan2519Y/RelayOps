@@ -292,4 +292,4 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] Upgrade tried on a database made from the previous version's schema; it only adds columns and a table
 - [x] Clicked through in Chrome against a local server as admin and responder: both bells changed live, overdue filter, open a notification and go back, mark all as read
 - [x] Server tests 98, app tests 27, analyzers clean. Load test: one more statement per change, 200 reports in 0.88 to 1.0 s
-- [ ] Deployed and checked on the live site
+- [x] Deployed 26 December (rollout succeeded, live app file matches the build). Checked in Chrome on the live site as admin and responder: a new critical report changed the bell at the same moment the sender got their answer, and opened from the list; no browser errors. First visit 0.76 s (median of 4), next visits 0.34 s
