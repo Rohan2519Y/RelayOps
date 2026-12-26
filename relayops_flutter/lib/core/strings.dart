@@ -83,7 +83,7 @@ abstract final class Strings {
   static const builtWith = 'Built with Flutter and Serverpod';
   static const demoTitle = 'Try it now';
   static const demoHint =
-      'No sign-up. Open a shared workspace with 13 people and 23 reports as:';
+      'No sign-up. Open a shared workspace with 13 people and 24 reports as:';
   static const demoAdmin = 'Admin: Priya';
   static const demoResponder = 'Responder: Ravi';
   static const demoReporter = 'Reporter: Anita';

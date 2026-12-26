@@ -20,7 +20,7 @@ On the home page, tap one of the three **Try it now** buttons. No sign-up and no
 
 Password for all three: `Demo-RelayOps-2026!`
 
-The demo workspace, **Greenfield Campus**, has 13 people and 23 reports across 12 days: verified, resolved, in progress, accepted, two waiting for manual assignment, one cancelled and one merged duplicate. It is created by the server on its first start (see [Demo data](#demo-data)).
+The demo workspace, **Greenfield Campus**, has 13 people and 24 reports across 12 days: verified, resolved, in progress, accepted, two waiting for manual assignment, one cancelled and one merged duplicate. It is created by the server on its first start (see [Demo data](#demo-data)).
 
 Good flow to show: sign in as Reporter on one device and Admin on another, send a report, and watch it arrive, get sorted, and get assigned live.
 
