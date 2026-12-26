@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
+import '../../widgets/due_label.dart';
 import '../../widgets/pills.dart';
 import '../../widgets/states.dart';
 import '../incidents/incident_providers.dart';
@@ -247,6 +248,7 @@ class _BoardCard extends StatelessWidget {
               Wrap(
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (incident.triageSource != null)
                     PriorityPill(incident.priority),
@@ -261,6 +263,7 @@ class _BoardCard extends StatelessWidget {
                       label: Strings.reportedAgain(incident.duplicateCount),
                       color: AppColors.accentLight,
                     ),
+                  DueLabel(incident),
                 ],
               ),
             ],

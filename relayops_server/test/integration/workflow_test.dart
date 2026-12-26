@@ -634,15 +634,15 @@ void main() {
         'incident_triaged',
         'task_assigned',
       ]);
-      expect(types(responder), ['connected', 'task_assigned']);
+      expect(types(responder), ['connected', 'task_assigned', 'notice']);
       expect(types(stranger), ['connected']);
 
       // The admin's screen can show the report from the event alone. The
       // responder may lose the task again, so gets only a hint.
       expect(admin.last.incident!.status, IncidentStatus.assigned);
       expect(admin.last.incident!.assignedMemberId, worker.id);
-      expect(responder.last.incident, isNull);
-      expect(responder.last.incidentId, admin.last.incidentId);
+      expect(responder[1].incident, isNull);
+      expect(responder[1].incidentId, admin.last.incidentId);
     });
 
     test('when connecting then it says whether anything changed', () async {

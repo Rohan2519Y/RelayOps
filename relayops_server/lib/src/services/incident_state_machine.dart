@@ -2,6 +2,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import 'event_bus.dart';
+import 'notifier.dart';
 import 'workspace_guard.dart';
 
 /// Reads an incident of [workspaceId] and locks its row, so that two changes
@@ -100,6 +101,16 @@ class IncidentStateMachine {
         memberId: memberId,
         taskId: taskId,
       ),
+    );
+    await Notifier.onTransition(
+      session,
+      updated,
+      eventType,
+      message: message,
+      actorMemberId: actorMemberId,
+      affectedMemberId: memberId,
+      transaction: transaction,
+      events: events,
     );
     return updated;
   }

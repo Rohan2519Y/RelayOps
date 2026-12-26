@@ -25,6 +25,10 @@ fields:
   updatedAt: DateTime, default=now
   resolvedAt: DateTime?
   verifiedAt: DateTime?
+  ### When it should be resolved, from its priority. Null before triage.
+  dueAt: DateTime?
+  ### When the server noticed that [dueAt] had passed and told the admins.
+  overdueAt: DateTime?
 indexes:
   incident_status_idx:
     fields: workspaceId, status
@@ -40,3 +44,5 @@ indexes:
   ### For the sweeper, which looks across workspaces.
   incident_sweep_idx:
     fields: status, createdAt
+  incident_due_idx:
+    fields: status, dueAt

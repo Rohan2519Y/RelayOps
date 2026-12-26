@@ -4,6 +4,8 @@ import '../generated/protocol.dart';
 import 'duplicate_rules.dart';
 import 'event_bus.dart';
 import 'incident_state_machine.dart';
+import 'notifier.dart';
+import 'targets.dart';
 import 'server_cache.dart';
 import 'triage_rules.dart';
 
@@ -41,6 +43,7 @@ class TriageService {
           requiredSkills: result.requiredSkills,
           summary: result.summary,
           triageSource: TriageSource.rules,
+          dueAt: Targets.dueAt(incident.createdAt, result.priority),
         ),
         IncidentStatus.triaged,
         eventType: 'triaged',
@@ -49,7 +52,14 @@ class TriageService {
         transaction: transaction,
         events: events,
       );
-      return _mergeDuplicate(session, triaged, transaction, events);
+      final sorted = await _mergeDuplicate(
+        session,
+        triaged,
+        transaction,
+        events,
+      );
+      await _tellIfCritical(session, sorted, transaction, events);
+      return sorted;
     });
   }
 
@@ -80,6 +90,7 @@ class TriageService {
           requiredSkills: result.requiredSkills,
           summary: result.summary,
           triageSource: TriageSource.rules,
+          dueAt: Targets.dueAt(draft.createdAt, result.priority),
         ),
         transaction: transaction,
       );
@@ -116,8 +127,33 @@ class TriageService {
       events
         ..add(EventBus.about('incident_created', saved))
         ..add(EventBus.about('incident_triaged', saved));
-      return _mergeDuplicate(session, saved, transaction, events);
+      final sorted = await _mergeDuplicate(session, saved, transaction, events);
+      await _tellIfCritical(session, sorted, transaction, events);
+      return sorted;
     });
+  }
+
+  /// Admins hear about every new critical problem, but not about each person
+  /// who reports it again.
+  static Future<void> _tellIfCritical(
+    Session session,
+    Incident incident,
+    Transaction transaction,
+    Events events,
+  ) async {
+    if (incident.priority != Priority.critical ||
+        incident.duplicateOfId != null) {
+      return;
+    }
+    await Notifier.tell(
+      session,
+      incident,
+      NoticeType.criticalReport,
+      admins: true,
+      actorMemberId: incident.reporterMemberId,
+      transaction: transaction,
+      events: events,
+    );
   }
 
   static Future<List<Category>> activeCategories(

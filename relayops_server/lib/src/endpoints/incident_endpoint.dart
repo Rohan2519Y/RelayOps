@@ -6,6 +6,8 @@ import '../services/event_bus.dart';
 import '../services/server_cache.dart';
 import '../services/incident_access.dart';
 import '../services/incident_state_machine.dart';
+import '../services/notifier.dart';
+import '../services/targets.dart';
 import '../services/task_service.dart';
 import '../services/triage_service.dart';
 import '../services/workspace_guard.dart';
@@ -108,7 +110,8 @@ class IncidentEndpoint extends Endpoint {
   /// title or text contains it.
   /// Admins see the workspace; others see their own reports, and responders
   /// also the incidents assigned to them. [needsAttention] keeps only those
-  /// waiting for an admin to assign or verify.
+  /// waiting for an admin to assign or verify, [overdue] only open ones past
+  /// their target time.
   Future<List<Incident>> listIncidents(
     Session session,
     int workspaceId, {
@@ -119,6 +122,7 @@ class IncidentEndpoint extends Endpoint {
     String? zoneName,
     String? categoryKey,
     bool? needsAttention,
+    bool? overdue,
     String? search,
     bool? oldestFirst,
   }) async {
@@ -147,6 +151,13 @@ class IncidentEndpoint extends Endpoint {
               (t.status.equals(IncidentStatus.resolved) |
                   (t.status.equals(IncidentStatus.triaged) &
                       t.needsManualAssignment.equals(true)));
+        }
+        if (overdue == true) {
+          where =
+              where &
+              t.status.inSet(openIncidentStatuses) &
+              t.duplicateOfId.equals(null) &
+              (t.dueAt < DateTime.now());
         }
         if (member.role == MemberRole.admin) return where;
         final own = t.reporterMemberId.equals(member.id!);
@@ -314,6 +325,18 @@ class IncidentEndpoint extends Endpoint {
         transaction: transaction,
       );
       events.add(EventBus.about('comment_added', incident, current: false));
+      final assignee = incident.assignedMemberId;
+      await Notifier.tell(
+        session,
+        incident,
+        NoticeType.comment,
+        members: {incident.reporterMemberId, ?assignee},
+        admins: assignee == null,
+        actorMemberId: member.id,
+        detail: clean,
+        transaction: transaction,
+        events: events,
+      );
     });
   }
 

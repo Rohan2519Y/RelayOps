@@ -35,6 +35,7 @@ IncidentQuery query({
   zone: null,
   category: null,
   attention: attention,
+  overdue: false,
   search: search,
   oldest: oldest,
 );

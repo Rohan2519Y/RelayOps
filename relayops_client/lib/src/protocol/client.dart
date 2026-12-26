@@ -24,6 +24,7 @@ import 'package:relayops_client/src/protocol/incident_detail.dart' as _i1hnrg82;
 import 'package:relayops_client/src/protocol/incident_status.dart' as _iw9inrgz;
 import 'package:relayops_client/src/protocol/member_info.dart' as _i48s47e0;
 import 'package:relayops_client/src/protocol/member_role.dart' as _i819dkxw;
+import 'package:relayops_client/src/protocol/notice.dart' as _id26j3wj;
 import 'package:relayops_client/src/protocol/photo_upload.dart' as _iv2slskn;
 import 'package:relayops_client/src/protocol/priority.dart' as _i1g77z95;
 import 'package:relayops_client/src/protocol/task_item.dart' as _ijwqd4yo;
@@ -483,7 +484,8 @@ class EndpointIncident extends _isc.EndpointRef {
   /// title or text contains it.
   /// Admins see the workspace; others see their own reports, and responders
   /// also the incidents assigned to them. [needsAttention] keeps only those
-  /// waiting for an admin to assign or verify.
+  /// waiting for an admin to assign or verify, [overdue] only open ones past
+  /// their target time.
   _ida.Future<List<_iu7lm516.Incident>> listIncidents(
     int workspaceId, {
     int? beforeId,
@@ -493,6 +495,7 @@ class EndpointIncident extends _isc.EndpointRef {
     String? zoneName,
     String? categoryKey,
     bool? needsAttention,
+    bool? overdue,
     String? search,
     bool? oldestFirst,
   }) => caller.callServerEndpoint<List<_iu7lm516.Incident>>(
@@ -507,6 +510,7 @@ class EndpointIncident extends _isc.EndpointRef {
       'zoneName': zoneName,
       'categoryKey': categoryKey,
       'needsAttention': needsAttention,
+      'overdue': overdue,
       'search': search,
       'oldestFirst': oldestFirst,
     },
@@ -653,6 +657,51 @@ class EndpointMember extends _isc.EndpointRef {
       'workspaceId': workspaceId,
       'memberId': memberId,
       'zone': zone,
+    },
+  );
+}
+
+/// The caller's own notification list. Nobody can read another member's.
+/// {@category Endpoint}
+class EndpointNotice extends _isc.EndpointRef {
+  EndpointNotice(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'notice';
+
+  /// Newest first. Pass the last id received as [beforeId] for the next page.
+  _ida.Future<List<_id26j3wj.Notice>> listNotices(
+    int workspaceId, {
+    int? beforeId,
+  }) => caller.callServerEndpoint<List<_id26j3wj.Notice>>(
+    'notice',
+    'listNotices',
+    {
+      'workspaceId': workspaceId,
+      'beforeId': beforeId,
+    },
+  );
+
+  _ida.Future<int> unreadCount(int workspaceId) =>
+      caller.callServerEndpoint<int>(
+        'notice',
+        'unreadCount',
+        {'workspaceId': workspaceId},
+      );
+
+  /// Marks one notice, or all of them up to [upToId], so that one that arrives
+  /// in the same moment stays unread. Returns how many are left.
+  _ida.Future<int> markRead(
+    int workspaceId, {
+    int? noticeId,
+    int? upToId,
+  }) => caller.callServerEndpoint<int>(
+    'notice',
+    'markRead',
+    {
+      'workspaceId': workspaceId,
+      'noticeId': noticeId,
+      'upToId': upToId,
     },
   );
 }
@@ -991,6 +1040,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointMember member = EndpointMember(this);
 
+  late final EndpointNotice notice = EndpointNotice(this);
+
   late final EndpointTask task = EndpointTask(this);
 
   late final EndpointUpload upload = EndpointUpload(this);
@@ -1011,6 +1062,7 @@ class Client extends _isc.ServerpodClientShared {
     'authCheck': authCheck,
     'incident': incident,
     'member': member,
+    'notice': notice,
     'task': task,
     'upload': upload,
     'workspace': workspace,

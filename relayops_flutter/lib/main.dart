@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'client.dart';
-import 'core/first_run.dart';
 import 'core/router.dart';
 import 'core/strings.dart';
 import 'core/theme.dart';
@@ -18,7 +17,7 @@ void main() async {
       'Inter',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  await Future.wait([initializeClient(), loadFirstRun()]);
+  await initializeClient();
   // Failed requests show a "Try again" button instead of retrying silently.
   runApp(ProviderScope(retry: (_, _) => null, child: const RelayOpsApp()));
 }

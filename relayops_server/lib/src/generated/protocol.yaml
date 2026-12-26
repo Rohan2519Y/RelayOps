@@ -40,6 +40,10 @@ member:
   - updateMemberRole:
   - updateMemberSkills:
   - updateMemberZone:
+notice:
+  - listNotices:
+  - unreadCount:
+  - markRead:
 task:
   - myTasks:
   - acceptTask:

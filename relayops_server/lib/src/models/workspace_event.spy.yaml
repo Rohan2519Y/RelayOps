@@ -12,6 +12,8 @@ fields:
   ### The report as it is now, for those who may list it, so the app can show
   ### the change without asking again.
   incident: Incident?
+  ### New notices. Each reader is sent only their own.
+  notices: List<Notice>?
   ### On "connected": false when nothing changed since the time asked about.
   changed: bool?
   createdAt: DateTime, default=now

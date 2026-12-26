@@ -283,3 +283,13 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] Web app file 3.4 to 1.26 MB and kept by the CDN, page kept by the CDN, unused font gone. Live, in Chrome: first visit 3.2 to 1.3 s, next visits 1.8 to 0.3 s
 - [x] Server tests 85, app tests 17, analyzers clean; deployed 25 December, logs clean
 - [x] Analytics is a tab for admins (bottom bar, side menu on wide screens) instead of an icon at the top; checked in Chrome on both sizes, deployed 25 December
+
+## Home page, target times and notifications (26 December)
+
+- [x] Home page before sign-in: what the app does, an example report going through its steps, three demo buttons, features and measured numbers. No images or packages added. It replaces the three introduction slides. Fits from 320 to 1440 wide and with large text (tests), looked at in Chrome
+- [x] Target time per priority, time left or "late" on every card, overdue counter and filter, "fixed in time" share; the server marks a late report once and tells the admins and the assignee. The mark does not count as a visitor, so it does not trigger the demo reset (test)
+- [x] Notifications: one statement per change, private to each reader (tests), live unread count on the bell, mark one or all as read, deleted after 30 days
+- [x] Upgrade tried on a database made from the previous version's schema; it only adds columns and a table
+- [x] Clicked through in Chrome against a local server as admin and responder: both bells changed live, overdue filter, open a notification and go back, mark all as read
+- [x] Server tests 98, app tests 27, analyzers clean. Load test: one more statement per change, 200 reports in 0.88 to 1.0 s
+- [ ] Deployed and checked on the live site

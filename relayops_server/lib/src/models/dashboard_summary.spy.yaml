@@ -4,6 +4,10 @@ fields:
   critical: int
   needsAssignment: int
   toVerify: int
+  ### Open and past the target time of their priority.
+  overdue: int
   ### Null until there is something to average.
   averageAssignSeconds: int?
   averageResolveSeconds: int?
+  ### Of the recent resolved reports, the share resolved in time.
+  onTimePercent: int?

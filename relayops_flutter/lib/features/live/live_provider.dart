@@ -8,6 +8,7 @@ import 'package:relayops_client/relayops_client.dart';
 import '../../client.dart';
 import '../analytics/analytics_tab.dart';
 import '../incidents/incident_providers.dart';
+import '../notices/notice_providers.dart';
 import '../workspace/data_providers.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -93,6 +94,16 @@ class LiveNotifier extends Notifier<bool> {
       if (event.changed == false) return;
       _everything = true;
     }
+    if (event.notices case final notices?) {
+      // The notices came with the event, so there is nothing to ask for.
+      for (final notice in notices) {
+        ref.read(unreadProvider(workspaceId).notifier).add();
+        if (ref.read(noticesProvider(workspaceId).exists)) {
+          ref.read(noticesProvider(workspaceId).notifier).add(notice);
+        }
+      }
+      return;
+    }
     // Every report was replaced, and so were roles: reload it all.
     if (event.eventType == 'demo_reset') _everything = true;
 
@@ -128,6 +139,8 @@ class LiveNotifier extends Notifier<bool> {
       // Cached screens may have missed changes while disconnected.
       ref.invalidate(workspaceProvider(workspaceId));
       ref.invalidate(incidentProvider);
+      ref.invalidate(unreadProvider(workspaceId));
+      ref.invalidate(noticesProvider(workspaceId));
     } else {
       for (final id in _changed) {
         ref.invalidate(

@@ -43,6 +43,8 @@ abstract class Incident
     DateTime? updatedAt,
     this.resolvedAt,
     this.verifiedAt,
+    this.dueAt,
+    this.overdueAt,
   }) : priority = priority ?? _isecxwh3.Priority.medium,
        status = status ?? _ikduxsi0.IncidentStatus.reported,
        duplicateCount = duplicateCount ?? 0,
@@ -75,6 +77,8 @@ abstract class Incident
     DateTime? updatedAt,
     DateTime? resolvedAt,
     DateTime? verifiedAt,
+    DateTime? dueAt,
+    DateTime? overdueAt,
   }) = _IncidentImpl;
 
   factory Incident.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -130,6 +134,12 @@ abstract class Incident
       verifiedAt: jsonSerialization['verifiedAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['verifiedAt']),
+      dueAt: jsonSerialization['dueAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['dueAt']),
+      overdueAt: jsonSerialization['overdueAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['overdueAt']),
     );
   }
 
@@ -186,6 +196,12 @@ abstract class Incident
 
   DateTime? verifiedAt;
 
+  /// When it should be resolved, from its priority. Null before triage.
+  DateTime? dueAt;
+
+  /// When the server noticed that [dueAt] had passed and told the admins.
+  DateTime? overdueAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -216,6 +232,8 @@ abstract class Incident
     DateTime? updatedAt,
     DateTime? resolvedAt = const _is.$UndefinedDateTime(),
     DateTime? verifiedAt = const _is.$UndefinedDateTime(),
+    DateTime? dueAt = const _is.$UndefinedDateTime(),
+    DateTime? overdueAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -244,6 +262,8 @@ abstract class Incident
       'updatedAt': updatedAt.toJson(),
       if (resolvedAt != null) 'resolvedAt': resolvedAt?.toJson(),
       if (verifiedAt != null) 'verifiedAt': verifiedAt?.toJson(),
+      if (dueAt != null) 'dueAt': dueAt?.toJson(),
+      if (overdueAt != null) 'overdueAt': overdueAt?.toJson(),
     };
   }
 
@@ -274,6 +294,8 @@ abstract class Incident
       'updatedAt': updatedAt.toJson(),
       if (resolvedAt != null) 'resolvedAt': resolvedAt?.toJson(),
       if (verifiedAt != null) 'verifiedAt': verifiedAt?.toJson(),
+      if (dueAt != null) 'dueAt': dueAt?.toJson(),
+      if (overdueAt != null) 'overdueAt': overdueAt?.toJson(),
     };
   }
 
@@ -332,6 +354,8 @@ class _IncidentImpl extends Incident {
     DateTime? updatedAt,
     DateTime? resolvedAt,
     DateTime? verifiedAt,
+    DateTime? dueAt,
+    DateTime? overdueAt,
   }) : super._(
          id: id,
          workspaceId: workspaceId,
@@ -356,6 +380,8 @@ class _IncidentImpl extends Incident {
          updatedAt: updatedAt,
          resolvedAt: resolvedAt,
          verifiedAt: verifiedAt,
+         dueAt: dueAt,
+         overdueAt: overdueAt,
        );
 
   /// Returns a shallow copy of this [Incident]
@@ -386,6 +412,8 @@ class _IncidentImpl extends Incident {
     DateTime? updatedAt,
     DateTime? resolvedAt = const _is.$UndefinedDateTime(),
     DateTime? verifiedAt = const _is.$UndefinedDateTime(),
+    DateTime? dueAt = const _is.$UndefinedDateTime(),
+    DateTime? overdueAt = const _is.$UndefinedDateTime(),
   }) {
     return Incident(
       id: id is int? ? id : this.id,
@@ -421,6 +449,10 @@ class _IncidentImpl extends Incident {
       verifiedAt: verifiedAt is _is.UndefinedSentinel
           ? this.verifiedAt
           : verifiedAt,
+      dueAt: dueAt is _is.UndefinedSentinel ? this.dueAt : dueAt,
+      overdueAt: overdueAt is _is.UndefinedSentinel
+          ? this.overdueAt
+          : overdueAt,
     );
   }
 }
@@ -551,6 +583,17 @@ class IncidentUpdateTable extends _is.UpdateTable<IncidentTable> {
         table.verifiedAt,
         value,
       );
+
+  _is.ColumnValue<DateTime, DateTime> dueAt(DateTime? value) => _is.ColumnValue(
+    table.dueAt,
+    value,
+  );
+
+  _is.ColumnValue<DateTime, DateTime> overdueAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.overdueAt,
+        value,
+      );
 }
 
 class IncidentTable extends _is.Table<int?> {
@@ -654,6 +697,14 @@ class IncidentTable extends _is.Table<int?> {
       'verifiedAt',
       this,
     );
+    dueAt = _is.ColumnDateTime(
+      'dueAt',
+      this,
+    );
+    overdueAt = _is.ColumnDateTime(
+      'overdueAt',
+      this,
+    );
   }
 
   late final IncidentUpdateTable updateTable;
@@ -704,6 +755,12 @@ class IncidentTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime verifiedAt;
 
+  /// When it should be resolved, from its priority. Null before triage.
+  late final _is.ColumnDateTime dueAt;
+
+  /// When the server noticed that [dueAt] had passed and told the admins.
+  late final _is.ColumnDateTime overdueAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -729,6 +786,8 @@ class IncidentTable extends _is.Table<int?> {
     updatedAt,
     resolvedAt,
     verifiedAt,
+    dueAt,
+    overdueAt,
   ];
 }
 

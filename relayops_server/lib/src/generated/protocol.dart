@@ -14,6 +14,7 @@
 import 'package:relayops_server/src/generated/candidate.dart' as _i4qhdm4t;
 import 'package:relayops_server/src/generated/incident.dart' as _ipuyf074;
 import 'package:relayops_server/src/generated/member_info.dart' as _ikyce5jp;
+import 'package:relayops_server/src/generated/notice.dart' as _i0o6bu8l;
 import 'package:relayops_server/src/generated/task_item.dart' as _iw162oxf;
 import 'package:relayops_server/src/generated/workspace_summary.dart'
     as _ipsybhvq;
@@ -39,6 +40,8 @@ import 'incident_status.dart' as _ikduxsi0;
 import 'member_info.dart' as _i2slp771;
 import 'member_role.dart' as _insyygng;
 import 'named_count.dart' as _inpqfg19;
+import 'notice.dart' as _i8bpb14y;
+import 'notice_type.dart' as _inxiikba;
 import 'option.dart' as _i2sxqylm;
 import 'photo_upload.dart' as _ihl17tin;
 import 'priority.dart' as _isecxwh3;
@@ -74,6 +77,8 @@ export 'incident_status.dart';
 export 'member_info.dart';
 export 'member_role.dart';
 export 'named_count.dart';
+export 'notice.dart';
+export 'notice_type.dart';
 export 'option.dart';
 export 'photo_upload.dart';
 export 'priority.dart';
@@ -124,6 +129,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2slp771.MemberInfo>,
           _is.getType<_insyygng.MemberRole>,
           _is.getType<_inpqfg19.NamedCount>,
+          _is.getType<_i8bpb14y.Notice>,
+          _is.getType<_inxiikba.NoticeType>,
           _is.getType<_i2sxqylm.Option>,
           _is.getType<_ihl17tin.PhotoUpload>,
           _is.getType<_isecxwh3.Priority>,
@@ -160,6 +167,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i2slp771.MemberInfo?>,
           _is.getType<_insyygng.MemberRole?>,
           _is.getType<_inpqfg19.NamedCount?>,
+          _is.getType<_i8bpb14y.Notice?>,
+          _is.getType<_inxiikba.NoticeType?>,
           _is.getType<_i2sxqylm.Option?>,
           _is.getType<_ihl17tin.PhotoUpload?>,
           _is.getType<_isecxwh3.Priority?>,
@@ -185,6 +194,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_inpqfg19.NamedCount>>,
           _is.getType<List<String>>,
           _is.getType<List<_ix34kgp9.TimelineEntry>>,
+          _is.getType<List<_i8bpb14y.Notice>>,
+          _is.getType<List<_i8bpb14y.Notice>?>,
           _is.getType<List<_iy4wsyyx.Incident>>,
           _is.getType<List<_iy4wsyyx.Incident>?>,
           _is.getType<List<_ipfn5bj7.TaskItem>>,
@@ -198,6 +209,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<String>>,
           _is.getType<List<_ipuyf074.Incident>>,
           _is.getType<List<_ikyce5jp.MemberInfo>>,
+          _is.getType<List<_i0o6bu8l.Notice>>,
           _is.getType<List<_iw162oxf.TaskItem>>,
           _is.getType<List<_ipsybhvq.WorkspaceSummary>>,
         ],
@@ -222,6 +234,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'MemberInfo',
           'MemberRole',
           'NamedCount',
+          'Notice',
+          'NoticeType',
           'Option',
           'PhotoUpload',
           'Priority',
@@ -490,6 +504,18 @@ class Protocol extends _is.DatabaseSerializationManager
           isNullable: true,
           dartType: 'DateTime?',
         ),
+        _isp.ColumnDefinition(
+          name: 'dueAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'overdueAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
       ],
       foreignKeys: [
         _isp.ForeignKeyDefinition(
@@ -629,6 +655,183 @@ class Protocol extends _is.DatabaseSerializationManager
               type: _isp.IndexElementDefinitionType.column,
               definition: 'status',
             ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'createdAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'incident_due_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'status',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'dueAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'notice',
+      dartName: 'Notice',
+      schema: 'public',
+      module: 'relayops',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'workspaceId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'memberId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'incidentId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'type',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:NoticeType',
+        ),
+        _isp.ColumnDefinition(
+          name: 'title',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'actorName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'detail',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isRead',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'notice_fk_0',
+          columns: ['workspaceId'],
+          referenceTable: 'workspace',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'notice_fk_1',
+          columns: ['incidentId'],
+          referenceTable: 'incident',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'notice_member_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'workspaceId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'memberId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'id',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'notice_unread_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'memberId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'isRead',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'notice_incident_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'incidentId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'notice_created_idx',
+          tableSpace: null,
+          elements: [
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'createdAt',
@@ -1443,6 +1646,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _inpqfg19.NamedCount) {
       return _inpqfg19.NamedCount.fromJson(data) as T;
     }
+    if (t == _i8bpb14y.Notice) {
+      return _i8bpb14y.Notice.fromJson(data) as T;
+    }
+    if (t == _inxiikba.NoticeType) {
+      return _inxiikba.NoticeType.fromJson(data) as T;
+    }
     if (t == _i2sxqylm.Option) {
       return _i2sxqylm.Option.fromJson(data) as T;
     }
@@ -1558,6 +1767,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_inpqfg19.NamedCount?>()) {
       return (data != null ? _inpqfg19.NamedCount.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_i8bpb14y.Notice?>()) {
+      return (data != null ? _i8bpb14y.Notice.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_inxiikba.NoticeType?>()) {
+      return (data != null ? _inxiikba.NoticeType.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_i2sxqylm.Option?>()) {
       return (data != null ? _i2sxqylm.Option.fromJson(data) : null) as T;
     }
@@ -1652,6 +1867,20 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i8bpb14y.Notice>) {
+      return (data as List)
+              .map((e) => deserialize<_i8bpb14y.Notice>(e))
+              .toList()
+          as T;
+    }
+    if (t == _is.getType<List<_i8bpb14y.Notice>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_i8bpb14y.Notice>(e))
+                    .toList()
+              : null)
+          as T;
+    }
     if (t == List<_iy4wsyyx.Incident>) {
       return (data as List)
               .map((e) => deserialize<_iy4wsyyx.Incident>(e))
@@ -1729,6 +1958,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i0o6bu8l.Notice>) {
+      return (data as List)
+              .map((e) => deserialize<_i0o6bu8l.Notice>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_iw162oxf.TaskItem>) {
       return (data as List)
               .map((e) => deserialize<_iw162oxf.TaskItem>(e))
@@ -1771,6 +2006,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _i2slp771.MemberInfo => 'MemberInfo',
       _insyygng.MemberRole => 'MemberRole',
       _inpqfg19.NamedCount => 'NamedCount',
+      _i8bpb14y.Notice => 'Notice',
+      _inxiikba.NoticeType => 'NoticeType',
       _i2sxqylm.Option => 'Option',
       _ihl17tin.PhotoUpload => 'PhotoUpload',
       _isecxwh3.Priority => 'Priority',
@@ -1836,6 +2073,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'MemberRole';
       case _inpqfg19.NamedCount():
         return 'NamedCount';
+      case _i8bpb14y.Notice():
+        return 'Notice';
+      case _inxiikba.NoticeType():
+        return 'NoticeType';
       case _i2sxqylm.Option():
         return 'Option';
       case _ihl17tin.PhotoUpload():
@@ -1948,6 +2189,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'NamedCount') {
       return deserialize<_inpqfg19.NamedCount>(data['data']);
+    }
+    if (dataClassName == 'Notice') {
+      return deserialize<_i8bpb14y.Notice>(data['data']);
+    }
+    if (dataClassName == 'NoticeType') {
+      return deserialize<_inxiikba.NoticeType>(data['data']);
     }
     if (dataClassName == 'Option') {
       return deserialize<_i2sxqylm.Option>(data['data']);
@@ -2063,6 +2310,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _issw2w8j.Category.t;
       case _iy4wsyyx.Incident:
         return _iy4wsyyx.Incident.t;
+      case _i8bpb14y.Notice:
+        return _i8bpb14y.Notice.t;
       case _i0oz13fr.RateLimit:
         return _i0oz13fr.RateLimit.t;
       case _ikqjz5j5.SkillDef:

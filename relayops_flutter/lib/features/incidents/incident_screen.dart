@@ -16,6 +16,7 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/due_label.dart';
 import '../../widgets/pills.dart';
 import '../../widgets/states.dart';
 import '../dashboard/admin_sheets.dart';
@@ -425,9 +426,11 @@ class _DetailState extends ConsumerState<_Detail> {
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             StatusPill(incident.status),
             if (incident.triageSource != null) PriorityPill(incident.priority),
+            DueLabel(incident, withResult: true),
           ],
         ),
         if (incident.duplicateOfId != null) ...[

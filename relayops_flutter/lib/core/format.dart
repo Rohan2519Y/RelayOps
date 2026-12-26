@@ -11,12 +11,23 @@ String formatTime(DateTime time) {
       '${two(local.hour)}:${two(local.minute)}';
 }
 
-/// For example `45s`, `12m` or `3h 5m`.
+/// For example `45s`, `12m`, `3h 5m` or `2d 4h`.
 String formatDuration(int seconds) {
   if (seconds < 60) return '${seconds}s';
   final minutes = seconds ~/ 60;
   if (minutes < 60) return '${minutes}m';
-  return '${minutes ~/ 60}h ${minutes % 60}m';
+  final hours = minutes ~/ 60;
+  if (hours < 48) return '${hours}h ${minutes % 60}m';
+  return '${hours ~/ 24}d ${hours % 24}h';
+}
+
+/// For example `Just now` or `12m ago`, and the date after a day.
+String formatAgo(DateTime time) {
+  final past = DateTime.now().difference(time);
+  if (past.inMinutes < 1) return 'Just now';
+  if (past.inMinutes < 60) return '${past.inMinutes}m ago';
+  if (past.inHours < 24) return '${past.inHours}h ago';
+  return formatTime(time);
 }
 
 /// For example `2:05`.

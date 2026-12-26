@@ -17,6 +17,8 @@ import '../incidents/incident_providers.dart';
 import '../incidents/incident_search_bar.dart';
 import '../live/live_badge.dart';
 import '../live/offline_banner.dart';
+import '../notices/notice_bell.dart';
+import '../notices/notice_providers.dart';
 import 'data_providers.dart';
 import '../profile/profile_tab.dart';
 import '../tasks/tasks_tab.dart';
@@ -140,6 +142,8 @@ class _ShellState extends ConsumerState<_Shell>
     ref.invalidate(dashboardProvider(id));
     ref.invalidate(membersProvider(id));
     ref.invalidate(analyticsProvider(id));
+    ref.invalidate(unreadProvider(id));
+    ref.invalidate(noticesProvider(id));
   }
 
   @override
@@ -154,8 +158,10 @@ class _ShellState extends ConsumerState<_Shell>
     }.contains(tabs[_selected].label);
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Text(widget.summary.name),
         actions: [
+          NoticeBell(id),
           IconButton(
             tooltip: Strings.refresh,
             icon: const Icon(Icons.refresh),
@@ -282,6 +288,7 @@ class _ReportsState extends ConsumerState<_Reports> {
                   zone: query.zone,
                   category: query.category,
                   attention: query.attention,
+                  overdue: query.overdue,
                   search: search,
                   oldest: oldest,
                 ),

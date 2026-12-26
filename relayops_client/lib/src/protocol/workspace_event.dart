@@ -14,6 +14,7 @@ import 'package:relayops_client/src/protocol/protocol.dart' as _ihnpynzg;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'incident.dart' as _iy4wsyyx;
 import 'incident_status.dart' as _ikduxsi0;
+import 'notice.dart' as _i8bpb14y;
 
 /// A hint that something changed. The database stays the source of truth.
 abstract class WorkspaceEvent
@@ -27,6 +28,7 @@ abstract class WorkspaceEvent
     this.reporterMemberId,
     this.memberId,
     this.incident,
+    this.notices,
     this.changed,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
@@ -40,6 +42,7 @@ abstract class WorkspaceEvent
     int? reporterMemberId,
     int? memberId,
     _iy4wsyyx.Incident? incident,
+    List<_i8bpb14y.Notice>? notices,
     bool? changed,
     DateTime? createdAt,
   }) = _WorkspaceEventImpl;
@@ -61,6 +64,11 @@ abstract class WorkspaceEvent
           ? null
           : _ihnpynzg.Protocol().deserialize<_iy4wsyyx.Incident>(
               jsonSerialization['incident'],
+            ),
+      notices: jsonSerialization['notices'] == null
+          ? null
+          : _ihnpynzg.Protocol().deserialize<List<_i8bpb14y.Notice>>(
+              jsonSerialization['notices'],
             ),
       changed: jsonSerialization['changed'] == null
           ? null
@@ -90,6 +98,9 @@ abstract class WorkspaceEvent
   /// the change without asking again.
   _iy4wsyyx.Incident? incident;
 
+  /// New notices. Each reader is sent only their own.
+  List<_i8bpb14y.Notice>? notices;
+
   /// On "connected": false when nothing changed since the time asked about.
   bool? changed;
 
@@ -107,6 +118,8 @@ abstract class WorkspaceEvent
     int? reporterMemberId,
     int? memberId,
     _iy4wsyyx.Incident? incident = const _UndefinedWorkspaceEvent$incident(),
+    List<_i8bpb14y.Notice>? notices =
+        const _isc.$UndefinedList<_i8bpb14y.Notice>(),
     bool? changed,
     DateTime? createdAt,
   });
@@ -122,6 +135,8 @@ abstract class WorkspaceEvent
       if (reporterMemberId != null) 'reporterMemberId': reporterMemberId,
       if (memberId != null) 'memberId': memberId,
       if (incident != null) 'incident': incident?.toJson(),
+      if (notices != null)
+        'notices': notices?.toJson(valueToJson: (v) => v.toJson()),
       if (changed != null) 'changed': changed,
       'createdAt': createdAt.toJson(),
     };
@@ -139,6 +154,8 @@ abstract class WorkspaceEvent
       if (reporterMemberId != null) 'reporterMemberId': reporterMemberId,
       if (memberId != null) 'memberId': memberId,
       if (incident != null) 'incident': incident?.toJsonForProtocol(),
+      if (notices != null)
+        'notices': notices?.toJson(valueToJson: (v) => v.toJsonForProtocol()),
       if (changed != null) 'changed': changed,
       'createdAt': createdAt.toJson(),
     };
@@ -167,6 +184,7 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
     int? reporterMemberId,
     int? memberId,
     _iy4wsyyx.Incident? incident,
+    List<_i8bpb14y.Notice>? notices,
     bool? changed,
     DateTime? createdAt,
   }) : super._(
@@ -178,6 +196,7 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
          reporterMemberId: reporterMemberId,
          memberId: memberId,
          incident: incident,
+         notices: notices,
          changed: changed,
          createdAt: createdAt,
        );
@@ -195,6 +214,8 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
     Object? reporterMemberId = _Undefined,
     Object? memberId = _Undefined,
     _iy4wsyyx.Incident? incident = const _UndefinedWorkspaceEvent$incident(),
+    List<_i8bpb14y.Notice>? notices =
+        const _isc.$UndefinedList<_i8bpb14y.Notice>(),
     Object? changed = _Undefined,
     DateTime? createdAt,
   }) {
@@ -211,6 +232,9 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
       incident: incident is _isc.UndefinedSentinel
           ? this.incident?.copyWith()
           : incident,
+      notices: notices is _isc.UndefinedSentinel
+          ? this.notices?.map((e0) => e0.copyWith()).toList()
+          : notices,
       changed: changed is bool? ? changed : this.changed,
       createdAt: createdAt ?? this.createdAt,
     );

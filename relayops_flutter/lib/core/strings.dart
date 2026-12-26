@@ -32,14 +32,71 @@ abstract final class Strings {
   static const about =
       'For teams that keep a building, a site or an event running. Report a '
       'problem, the right person is sent, and you see proof when it is fixed.';
-  static const aboutSteps = [
-    ('Report', 'Say what happened and add a photo'),
-    ('Assign', 'The best responder is picked at once'),
-    ('Verify', 'Photo proof, then an admin signs off'),
+  static const signIn = 'Sign in';
+  static const createAccount = 'Or create your own workspace';
+  static const homeTitle = 'Report a problem.\nSee it get fixed.';
+  static const homeExample = 'Water leaking near the lift';
+  static const homeSteps = [
+    ('Reported', 'Anita says what is wrong and adds a photo.'),
+    ('Given to the right person', 'Ravi is a plumber, nearby and free.'),
+    ('Worked on', 'Ravi accepts, and Anita sees it at once.'),
+    ('Fixed and checked', 'Ravi sends photo proof. Priya signs it off.'),
   ];
-  static const demoTitle = 'Try the demo';
+  static const homeRolesTitle = 'Everyone sees what they need';
+  static const homeReporter = (
+    'Reporter',
+    'Sends a report in seconds and follows it until it is fixed.',
+  );
+  static const homeResponder = (
+    'Responder',
+    'Gets work that fits their skills, one clear task at a time.',
+  );
+  static const homeAdmin = (
+    'Admin',
+    'Sees everything live, checks the proof and steps in when needed.',
+  );
+  static const homeFeaturesTitle = 'Nothing gets forgotten';
+  static const homeAssign = (
+    'Finds the right person',
+    'Skills, zone and current work decide who is asked first.',
+  );
+  static const homeEscalate = (
+    'Moves on by itself',
+    'No answer in 3 minutes? The next person is asked, then an admin.',
+  );
+  static const homeTargets = (
+    'Keeps an eye on time',
+    'Each priority has a target time. Late reports alert the admins.',
+  );
+  static const homeDuplicates = (
+    'One problem, one report',
+    'Repeats are merged, and everyone who reported it is kept informed.',
+  );
+  static const homeLive = (
+    'Live for everyone',
+    'Changes and notifications appear without refreshing.',
+  );
+  static const homePrivate = (
+    'Private workspaces',
+    'Each team only ever sees its own reports, people and photos.',
+  );
+  static const homeSpeedTitle = 'Built to be fast';
+  static const speedOpen = (
+    '1.3 s',
+    'to open this app for the first time, measured on the live site',
+  );
+  static const speedLoad = (
+    '200',
+    'reports sent at the same moment, all saved in about a second in our load test',
+  );
+  static const speedQuery = (
+    '1 query',
+    'for every number on the dashboard, however many reports there are',
+  );
+  static const builtWith = 'Built with Flutter and Serverpod';
+  static const demoTitle = 'Try it now';
   static const demoHint =
-      'No sign-up needed. Open a shared workspace with 13 people and 23 reports as';
+      'No sign-up. Open a shared workspace with 13 people and 23 reports as:';
   static const demoAdmin = 'Admin: Priya';
   static const demoResponder = 'Responder: Ravi';
   static const demoReporter = 'Reporter: Anita';
@@ -161,6 +218,8 @@ abstract final class Strings {
   static const criticalCount = 'Critical';
   static const unassignedCount = 'Unassigned';
   static const toVerifyCount = 'To verify';
+  static const overdue = 'Overdue';
+  static const onTime = 'Fixed in time';
   static const averageAssign = 'Time to assign';
   static const averageResolve = 'Time to resolve';
   static const noValue = '–';
@@ -220,6 +279,45 @@ abstract final class Strings {
     'offline': 'Offline',
   };
 
+  static String timeLeft(String time) => '$time left';
+  static String late(String time) => '$time late';
+  static const dueNow = 'Due now';
+  static const fixedInTime = 'Fixed in time';
+  static const fixedLate = 'Fixed late';
+
+  static const notifications = 'Notifications';
+  static String unreadNotifications(int count) =>
+      'Notifications, $count unread';
+  static const unread = 'Unread';
+  static const markAllRead = 'Mark all as read';
+  static const noNotifications = 'You are up to date';
+  static const noNotificationsHint =
+      'News about your reports and tasks appears here.';
+
+  /// The sentence for a `NoticeType`. [who] is missing when the system did it.
+  static String noticeText(String type, String? who) {
+    final by = who ?? 'Someone';
+    return switch (type) {
+      'taskAssigned' => 'You have a new task',
+      'taskTaken' => 'Your task was given to someone else',
+      'taskTimedOut' => 'Time ran out, so your task moved on',
+      'taskCancelled' => 'Your task was cancelled. No need to go',
+      'workVerified' => '$by approved your work',
+      'workRejected' => '$by sent your work back',
+      'reportAccepted' => '$by is taking care of your report',
+      'reportFixed' => '$by fixed the problem you reported',
+      'reportVerified' => 'Your report was checked and closed',
+      'reportReopened' => 'Your report was reopened',
+      'reportCancelled' => 'Your report was cancelled',
+      'criticalReport' => 'New critical report',
+      'needsAssignment' => 'Please choose someone for this report',
+      'toVerify' => '$by finished. Ready to check',
+      'overdue' => 'This report is past its target time',
+      'comment' => '$by commented',
+      _ => 'Something changed',
+    };
+  }
+
   static String acceptWithin(String time) => 'Accept within $time';
   static String score(double value) => 'Score ${value.round()}';
   static String reportedAgain(int count) =>
@@ -227,24 +325,6 @@ abstract final class Strings {
   static String originalIs(String status) => 'The first report is $status.';
   static String activeTasks(int count) =>
       '$count active ${count == 1 ? 'task' : 'tasks'}';
-
-  static const skip = 'Skip';
-  static const next = 'Next';
-  static const getStarted = 'Get started';
-  static const onboarding = [
-    (
-      title: 'Report it once',
-      body: 'Say what happened, where, and add a photo. It is sorted at once.',
-    ),
-    (
-      title: 'The right person gets it',
-      body: 'Skills, zone and workload decide who is asked, with a countdown.',
-    ),
-    (
-      title: 'See it through',
-      body: 'Follow every step live, up to photo proof and verification.',
-    ),
-  ];
 
   static const serverUnreachable =
       'Cannot reach the server. Check your connection.';

@@ -35,6 +35,7 @@ class _DashboardTabState extends ConsumerState<DashboardTab> {
     String? Function()? zone,
     String? Function()? category,
     bool? attention,
+    bool? overdue,
     String? search,
     bool? oldest,
   }) => setState(() {
@@ -45,6 +46,7 @@ class _DashboardTabState extends ConsumerState<DashboardTab> {
       zone: zone == null ? _query.zone : zone(),
       category: category == null ? _query.category : category(),
       attention: attention ?? _query.attention,
+      overdue: overdue ?? _query.overdue,
       search: search ?? _query.search,
       oldest: oldest ?? _query.oldest,
     );
@@ -64,7 +66,19 @@ class _DashboardTabState extends ConsumerState<DashboardTab> {
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            sliver: SliverToBoxAdapter(child: _Counters(id)),
+            sliver: SliverToBoxAdapter(
+              child: _Counters(
+                id,
+                overdue: _query.overdue,
+                toVerify: _query.status == IncidentStatus.resolved,
+                onOverdue: () => _filter(overdue: !_query.overdue),
+                onToVerify: () => _filter(
+                  status: () => _query.status == IncidentStatus.resolved
+                      ? null
+                      : IncidentStatus.resolved,
+                ),
+              ),
+            ),
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -113,6 +127,11 @@ class _DashboardTabState extends ConsumerState<DashboardTab> {
                     label: const Text(Strings.needsAttention),
                     selected: _query.attention,
                     onSelected: (value) => _filter(attention: value),
+                  ),
+                  FilterChip(
+                    label: const Text(Strings.overdue),
+                    selected: _query.overdue,
+                    onSelected: (value) => _filter(overdue: value),
                   ),
                   _Filter<IncidentStatus>(
                     label: Strings.status,
@@ -164,6 +183,7 @@ class _DashboardTabState extends ConsumerState<DashboardTab> {
                 zone: _query.zone,
                 category: _query.category,
                 attention: _query.attention,
+                overdue: _query.overdue,
                 search: _query.search,
                 oldest: _query.oldest,
               )),
@@ -216,30 +236,71 @@ class _Filter<T> extends StatelessWidget {
 }
 
 class _Counters extends ConsumerWidget {
-  const _Counters(this.workspaceId);
+  const _Counters(
+    this.workspaceId, {
+    required this.overdue,
+    required this.toVerify,
+    required this.onOverdue,
+    required this.onToVerify,
+  });
 
   final int workspaceId;
+
+  /// Whether the list below shows only these. Tapping the number switches it.
+  final bool overdue;
+  final bool toVerify;
+  final VoidCallback onOverdue;
+  final VoidCallback onToVerify;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(dashboardProvider(workspaceId)).value;
     String time(int? seconds) =>
         seconds == null ? Strings.noValue : formatDuration(seconds);
+    final late = summary?.overdue;
+    final onTime = summary?.onTimePercent;
     final counters = [
-      (Strings.openCount, _count(summary?.open), AppColors.accentLight),
-      (Strings.criticalCount, _count(summary?.critical), AppColors.critical),
-      (
+      _Counter(
+        Strings.openCount,
+        _count(summary?.open),
+        AppColors.accentLight,
+      ),
+      _Counter(
+        Strings.overdue,
+        _count(late),
+        // Red is kept for when something is wrong.
+        (late ?? 0) > 0 ? AppColors.critical : AppColors.low,
+        selected: overdue,
+        onTap: onOverdue,
+      ),
+      _Counter(
+        Strings.criticalCount,
+        _count(summary?.critical),
+        AppColors.critical,
+      ),
+      _Counter(
         Strings.unassignedCount,
         _count(summary?.needsAssignment),
         AppColors.high,
       ),
-      (Strings.toVerifyCount, _count(summary?.toVerify), AppColors.low),
-      (
+      _Counter(
+        Strings.toVerifyCount,
+        _count(summary?.toVerify),
+        AppColors.low,
+        selected: toVerify,
+        onTap: onToVerify,
+      ),
+      _Counter(
+        Strings.onTime,
+        _text(onTime == null ? Strings.noValue : '$onTime%'),
+        AppColors.text,
+      ),
+      _Counter(
         Strings.averageAssign,
         _text(time(summary?.averageAssignSeconds)),
         AppColors.text,
       ),
-      (
+      _Counter(
         Strings.averageResolve,
         _text(time(summary?.averageResolveSeconds)),
         AppColors.text,
@@ -247,15 +308,15 @@ class _Counters extends ConsumerWidget {
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth > 560 ? 6 : 3;
+        final columns = constraints.maxWidth > 760 ? 8 : 4;
         final width =
             (constraints.maxWidth - (columns - 1) * AppSpacing.sm) / columns;
         return Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            for (final (label, value, color) in counters)
-              SizedBox(width: width, child: _Counter(label, value, color)),
+            for (final counter in counters)
+              SizedBox(width: width, height: 92, child: counter),
           ],
         );
       },
@@ -279,20 +340,39 @@ _Value _text(String value) =>
 typedef _Value = Widget Function(TextStyle? style);
 
 class _Counter extends StatelessWidget {
-  const _Counter(this.label, this.value, this.color);
+  const _Counter(
+    this.label,
+    this.value,
+    this.color, {
+    this.selected = false,
+    this.onTap,
+  });
 
   final String label;
   final _Value value;
   final Color color;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppCard(
+      selected: selected,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: AppSpacing.md,
+      ),
       child: MergeSemantics(
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            value(theme.textTheme.titleLarge?.copyWith(color: color)),
+            // Long times shrink instead of being cut off.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: value(theme.textTheme.titleLarge?.copyWith(color: color)),
+            ),
             Text(
               label,
               maxLines: 2,

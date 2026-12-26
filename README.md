@@ -10,11 +10,11 @@ RelayOps is an operations coordination app built with **Flutter** and **Serverpo
 
 ## Try it in 10 seconds
 
-On the sign-in screen, tap one of the three **Try the demo** buttons. No sign-up and no email code needed.
+On the home page, tap one of the three **Try it now** buttons. No sign-up and no email code needed.
 
 | Role      | Button                         | Email                        | What to look at                                                                                  |
 | --------- | ------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| Admin     | Admin: Priya, runs the team    | `demo-admin@example.com`     | Live counters, assign and reassign, verify or reopen, team, analytics                            |
+| Admin     | Admin: Priya, runs the team    | `demo-admin@example.com`     | Live counters, the overdue report, the bell, assign and reassign, verify or reopen, team, analytics |
 | Responder | Responder: Ravi, fixes issues  | `demo-responder@example.com` | Two open tasks: start one, add a proof photo, resolve the other                                  |
 | Reporter  | Reporter: Anita, reports issues | `demo-reporter@example.com`  | Her own reports, and **Report an issue** with a photo                                            |
 
@@ -32,7 +32,9 @@ Good flow to show: sign in as Reporter on one device and Admin on another, send 
 4. **Assign** the best available responder by skill match, zone, current load and availability. The score reason is shown on the incident.
 5. **Escalate**: if nobody accepts within 3 minutes, the task goes back to the queue and the assignment runs again; if no responder is available, the report is flagged for manual assignment.
 6. **Resolve** with a proof photo and a note, then the admin **verifies** or sends it back. Admins can also **reopen** a verified or cancelled report.
-7. **Follow live**: counters, lists and the timeline update over a WebSocket stream, limited by role.
+7. **Watch the time**: each priority has a target time (critical 1 hour, high 4, medium 24, low 72). Cards show the time left or how late a report is, the dashboard counts and filters the overdue ones, and the server tells the admins and the assignee once when a report passes its target.
+8. **Notify**: a bell with a live unread count. Responders hear about new tasks, reporters (also those whose report was merged) about each step, admins about critical, overdue and finished work. Nobody is told about what they did themselves.
+9. **Follow live**: counters, lists and the timeline update over a WebSocket stream, limited by role.
 
 Also: search and sort, comments in the timeline, analytics for admins, a **kanban board** for admins (switch with List / Board on the dashboard), an offline banner, a wide layout with a side rail for tablets and the web.
 
@@ -94,8 +96,8 @@ Every status change goes through one state machine (`incident_state_machine.dart
 
 | Serverpod feature                             | Where it is used                                                                                              |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Endpoints and generated typed client          | 8 endpoints in `relayops_server/lib/src/endpoints/`; the app never builds a URL or parses JSON                 |
-| Models (`.spy.yaml`) and the ORM              | 35 models; tables for workspaces, members, incidents, tasks, timeline events and categories                    |
+| Endpoints and generated typed client          | 9 endpoints in `relayops_server/lib/src/endpoints/`; the app never builds a URL or parses JSON                 |
+| Models (`.spy.yaml`) and the ORM              | 37 models; tables for workspaces, members, incidents, tasks, timeline events, notices and categories           |
 | Migrations                                    | `relayops_server/migrations/`, applied at start with `--apply-migrations`                                      |
 | Built-in authentication (email)               | Sign-up with a code, sign-in, session persistence; the demo accounts are created through the same service      |
 | `requireLogin` and per-endpoint guards        | `WorkspaceGuard` checks membership and role before any data is read; stranger access returns "not found"      |
@@ -106,7 +108,7 @@ Every status change goes through one state machine (`incident_state_machine.dart
 | Web server and middleware                     | Serves the Flutter web build with a gzip middleware (3.7 MB to 1.1 MB)                                         |
 | Serverpod Cloud (`scloud`)                    | Deployment, logs, variables                                                                                    |
 | Server cache (`session.caches.local`)         | Member rows (15 s) and workspace rules (10 min), cleared on every instance when they change                     |
-| Testing tools (`withServerpod`)               | 85 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
+| Testing tools (`withServerpod`)               | 98 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
 
 ## Performance choices
 
@@ -116,6 +118,8 @@ The main priority of the project is performance and smoothness, using only Flutt
 - **Server cache**: who the caller is (their member row) and the workspace rules (categories, zones, skills) are cached in the server, and cleared on every change that affects them, so a demoted admin is refused on the next call.
 - **Report creation does one transaction**: triage runs first and the report is saved already sorted, with a lock per zone and category instead of a lock on the whole zone; assignment locks only the candidate responders it can use right now (`FOR UPDATE SKIP LOCKED`).
 - **Realtime without polling or reload storms**: one stream per open workspace. An event carries the changed report, so every open list and board column updates without a request, however many admins are watching. Counters are read again at most every 4 seconds. After a disconnect the app reads everything again, at a slightly random moment, so a server restart is not followed by all clients at once.
+- **Notifications cost one statement**: a single `INSERT ... SELECT` finds the readers and saves their notices in the transaction of the change itself, so there is never one without the other. They travel inside the live event, and the first unread count comes with the workspace, so the bell sends no requests of its own.
+- **One timer for all countdowns**: the time left on every card on screen ticks from one shared timer that stops when no card shows it.
 - **App**: cached providers, skeleton loaders, `const` widgets, sliver lists, a hand-painted analytics chart (no chart package), Latin-only Inter fonts (1.3 MB to 175 KB), page transitions kept short.
 - **First load through the CDN**: Serverpod Cloud's proxy unpacks gzip and does not pack WebAssembly again, so the app file arrived at 3.4 MB. It is now sent as deflate (1.26 MB) and the CDN keeps it, and keeps the page too, so a sleeping server no longer delays the splash. An unused font is no longer downloaded. Measured in Chrome from India on the live site: first visit 3.2 to 1.3 s (median of 4 and 6), next visits 1.8 to 0.3 s.
 - **Web**: WebAssembly build, gzip on the server, inline splash screen. Local Lighthouse (mobile): performance 96, accessibility 100, SEO 100, best practices 81. The best-practices warning comes from Flutter's own `Intl.v8BreakIterator` use and is not in this code.
@@ -134,11 +138,11 @@ Results on a development laptop (saved in `test/load/last_run.txt`). **Database 
 
 | Call                          | Before | After |
 | ----------------------------- | -----: | ----: |
-| createIncident                |     30 |    20 |
+| createIncident                |     30 |    21 |
 | listIncidents                 |      2 |     1 |
 | dashboardSummary              |      6 |     1 |
 | getIncident                   |      5 |     4 |
-| acceptTask                    |     12 |     8 |
+| acceptTask                    |     12 |     9 |
 | myTasks                       |      3 |     3 |
 
 **200 reporters, 30 responders, 200 simultaneous reports** (20 originals, 180 merged as duplicates; the same outcome before and after):
@@ -152,6 +156,8 @@ Results on a development laptop (saved in `test/load/last_run.txt`). **Database 
 | getIncident                     |             316 |            176 |            197 |
 
 All 200 reports were triaged, de-duplicated and assigned in 0.72 seconds (1.15 s before), and the counts stayed consistent. These requests all start at the same moment, so each time includes waiting in the database connection queue; one request on its own takes 1 to 16 ms. Runs vary by about 10 to 15 percent. `getIncident` still sends 4 statements, so it gained little under load.
+
+The burst table was measured on 24 December. After notifications and target times were added (26 December, one more statement per change), four runs saved all 200 reports in 0.88 to 1.0 seconds. The laptop was slower that day: calls that had not changed took about 40 percent longer too.
 
 On Serverpod Cloud the time a user feels is mostly the network. The project runs in Frankfurt, the only region offered. From India the edge is 31 ms away, but every request, and even a ping on an open WebSocket, takes about 400 ms to come back, and roughly 1 in 10 to 1 in 4 takes about 1.5 s. Our handlers take 1 to 14 ms of that. A WebSocket does not beat it. The app works around it instead:
 
@@ -206,6 +212,7 @@ The demo passwords are public by design so judges can try the app. Anything crea
 - **Rate limits use a fixed window**, counted in the database for all instances together. Around the moment a window ends, up to twice the limit can pass.
 - **Rule-based triage.** Keywords, not machine learning. It is predictable and testable, and it handles the vocabulary of the built-in templates only.
 - **Sign-up reveals whether an email is registered**, so the app can say "already registered" instead of silently sending a code. The check is rate limited per visitor, with a higher limit for everyone together.
+- **Notifications stay inside the app.** Phone push and email need outside services, and this project uses only Flutter and Serverpod. Notices are deleted after 30 days. Reports filed before 26 December have no target time.
 - **Demo accounts are public.**
 
 ## Next steps and scale plan
@@ -216,4 +223,4 @@ The demo passwords are public by design so judges can try the app. Anything crea
 4. Keep counters in a summary table, and move old resolved reports to an archive, so the dashboard costs the same at a million reports.
 5. A read replica for the dashboards and analytics.
 6. Observability: structured logs and metrics, and a load test over the network (the current one calls the endpoints in-process).
-7. More workspace templates, push notifications, and drag and drop on the board.
+7. Target times that each workspace can set, more workspace templates, push notifications, and drag and drop on the board.

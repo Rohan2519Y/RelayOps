@@ -4,6 +4,7 @@ import '../generated/protocol.dart';
 import 'assignment_rules.dart';
 import 'event_bus.dart';
 import 'incident_state_machine.dart';
+import 'notifier.dart';
 import 'scheduler.dart';
 import 'server_cache.dart';
 import 'task_service.dart';
@@ -262,6 +263,14 @@ class AssignmentService {
       transaction: transaction,
     );
     events.add(EventBus.about('needs_manual_assignment', updated));
+    await Notifier.tell(
+      session,
+      updated,
+      NoticeType.needsAssignment,
+      admins: true,
+      transaction: transaction,
+      events: events,
+    );
     return updated;
   }
 }

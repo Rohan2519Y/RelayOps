@@ -7,6 +7,7 @@ import '../services/workspace_guard.dart';
 import 'admin_endpoint.dart';
 import 'incident_endpoint.dart';
 import 'member_endpoint.dart';
+import 'notice_endpoint.dart';
 import 'task_endpoint.dart';
 import '../util/invite_code.dart';
 import '../util/rate_limiter.dart';
@@ -181,10 +182,11 @@ class WorkspaceEndpoint extends Endpoint {
     // Taken before reading, so a change made meanwhile counts as later.
     final loadedAt = DateTime.now().toUtc();
     final summary = await getWorkspace(session, workspaceId);
+    final unread = NoticeEndpoint().unreadCount(session, workspaceId);
     switch (summary.role) {
       case MemberRole.admin:
         final admin = AdminEndpoint();
-        final (incidents, dashboard, metadata) = await (
+        final (incidents, dashboard, metadata, count) = await (
           IncidentEndpoint().listIncidents(
             session,
             workspaceId,
@@ -192,36 +194,45 @@ class WorkspaceEndpoint extends Endpoint {
           ),
           admin.dashboardSummary(session, workspaceId),
           admin.workspaceMetadata(session, workspaceId),
+          unread,
         ).wait;
         return WorkspaceHome(
           summary: summary,
           loadedAt: loadedAt,
+          unread: count,
           incidents: incidents,
           dashboard: dashboard,
           metadata: metadata,
         );
       case MemberRole.responder:
-        final (tasks, profile, zones) = await (
+        final (tasks, profile, zones, count) = await (
           TaskEndpoint().myTasks(session, workspaceId),
           MemberEndpoint().myProfile(session, workspaceId),
           IncidentEndpoint().listZones(session, workspaceId),
+          unread,
         ).wait;
         return WorkspaceHome(
           summary: summary,
           loadedAt: loadedAt,
+          unread: count,
           tasks: tasks,
           profile: profile,
           zones: zones,
         );
       case MemberRole.reporter:
-        return WorkspaceHome(
-          summary: summary,
-          loadedAt: loadedAt,
-          incidents: await IncidentEndpoint().listIncidents(
+        final (incidents, count) = await (
+          IncidentEndpoint().listIncidents(
             session,
             workspaceId,
             limit: firstPage,
           ),
+          unread,
+        ).wait;
+        return WorkspaceHome(
+          summary: summary,
+          loadedAt: loadedAt,
+          unread: count,
+          incidents: incidents,
         );
     }
   }

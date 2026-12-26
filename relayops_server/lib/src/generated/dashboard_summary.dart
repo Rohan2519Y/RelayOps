@@ -19,8 +19,10 @@ abstract class DashboardSummary
     required this.critical,
     required this.needsAssignment,
     required this.toVerify,
+    required this.overdue,
     this.averageAssignSeconds,
     this.averageResolveSeconds,
+    this.onTimePercent,
   });
 
   factory DashboardSummary({
@@ -28,8 +30,10 @@ abstract class DashboardSummary
     required int critical,
     required int needsAssignment,
     required int toVerify,
+    required int overdue,
     int? averageAssignSeconds,
     int? averageResolveSeconds,
+    int? onTimePercent,
   }) = _DashboardSummaryImpl;
 
   factory DashboardSummary.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -38,8 +42,10 @@ abstract class DashboardSummary
       critical: jsonSerialization['critical'] as int,
       needsAssignment: jsonSerialization['needsAssignment'] as int,
       toVerify: jsonSerialization['toVerify'] as int,
+      overdue: jsonSerialization['overdue'] as int,
       averageAssignSeconds: jsonSerialization['averageAssignSeconds'] as int?,
       averageResolveSeconds: jsonSerialization['averageResolveSeconds'] as int?,
+      onTimePercent: jsonSerialization['onTimePercent'] as int?,
     );
   }
 
@@ -51,10 +57,16 @@ abstract class DashboardSummary
 
   int toVerify;
 
+  /// Open and past the target time of their priority.
+  int overdue;
+
   /// Null until there is something to average.
   int? averageAssignSeconds;
 
   int? averageResolveSeconds;
+
+  /// Of the recent resolved reports, the share resolved in time.
+  int? onTimePercent;
 
   /// Returns a shallow copy of this [DashboardSummary]
   /// with some or all fields replaced by the given arguments.
@@ -64,8 +76,10 @@ abstract class DashboardSummary
     int? critical,
     int? needsAssignment,
     int? toVerify,
+    int? overdue,
     int? averageAssignSeconds,
     int? averageResolveSeconds,
+    int? onTimePercent,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -75,10 +89,12 @@ abstract class DashboardSummary
       'critical': critical,
       'needsAssignment': needsAssignment,
       'toVerify': toVerify,
+      'overdue': overdue,
       if (averageAssignSeconds != null)
         'averageAssignSeconds': averageAssignSeconds,
       if (averageResolveSeconds != null)
         'averageResolveSeconds': averageResolveSeconds,
+      if (onTimePercent != null) 'onTimePercent': onTimePercent,
     };
   }
 
@@ -90,10 +106,12 @@ abstract class DashboardSummary
       'critical': critical,
       'needsAssignment': needsAssignment,
       'toVerify': toVerify,
+      'overdue': overdue,
       if (averageAssignSeconds != null)
         'averageAssignSeconds': averageAssignSeconds,
       if (averageResolveSeconds != null)
         'averageResolveSeconds': averageResolveSeconds,
+      if (onTimePercent != null) 'onTimePercent': onTimePercent,
     };
   }
 
@@ -111,15 +129,19 @@ class _DashboardSummaryImpl extends DashboardSummary {
     required int critical,
     required int needsAssignment,
     required int toVerify,
+    required int overdue,
     int? averageAssignSeconds,
     int? averageResolveSeconds,
+    int? onTimePercent,
   }) : super._(
          open: open,
          critical: critical,
          needsAssignment: needsAssignment,
          toVerify: toVerify,
+         overdue: overdue,
          averageAssignSeconds: averageAssignSeconds,
          averageResolveSeconds: averageResolveSeconds,
+         onTimePercent: onTimePercent,
        );
 
   /// Returns a shallow copy of this [DashboardSummary]
@@ -131,20 +153,24 @@ class _DashboardSummaryImpl extends DashboardSummary {
     int? critical,
     int? needsAssignment,
     int? toVerify,
+    int? overdue,
     Object? averageAssignSeconds = _Undefined,
     Object? averageResolveSeconds = _Undefined,
+    Object? onTimePercent = _Undefined,
   }) {
     return DashboardSummary(
       open: open ?? this.open,
       critical: critical ?? this.critical,
       needsAssignment: needsAssignment ?? this.needsAssignment,
       toVerify: toVerify ?? this.toVerify,
+      overdue: overdue ?? this.overdue,
       averageAssignSeconds: averageAssignSeconds is int?
           ? averageAssignSeconds
           : this.averageAssignSeconds,
       averageResolveSeconds: averageResolveSeconds is int?
           ? averageResolveSeconds
           : this.averageResolveSeconds,
+      onTimePercent: onTimePercent is int? ? onTimePercent : this.onTimePercent,
     );
   }
 }

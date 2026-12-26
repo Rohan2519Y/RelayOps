@@ -1,0 +1,25 @@
+### What a notice tells its reader. The app has a sentence for each.
+enum: NoticeType
+serialized: byName
+values:
+  ### To the assignee.
+  - taskAssigned
+  - taskTaken
+  - taskTimedOut
+  - taskCancelled
+  - workVerified
+  - workRejected
+  ### To the reporter, and to those whose report was merged into it.
+  - reportAccepted
+  - reportFixed
+  - reportVerified
+  - reportReopened
+  - reportCancelled
+  ### To the admins.
+  - criticalReport
+  - needsAssignment
+  - toVerify
+  ### To the admins and the assignee.
+  - overdue
+  ### To the reporter and the assignee, or the admins when there is none.
+  - comment

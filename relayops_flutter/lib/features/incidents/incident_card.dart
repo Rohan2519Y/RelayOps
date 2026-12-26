@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/cards.dart';
+import '../../widgets/due_label.dart';
 import '../../widgets/pills.dart';
 
 class IncidentCard extends StatelessWidget {
@@ -30,15 +31,26 @@ class IncidentCard extends StatelessWidget {
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            [
-              if (incident.categoryKey case final key?) Strings.keyLabel(key),
-              ?incident.zoneName,
-              formatTime(incident.createdAt),
-            ].join(' · '),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: AppColors.textMuted,
-            ),
+          Row(
+            spacing: AppSpacing.sm,
+            children: [
+              Expanded(
+                child: Text(
+                  [
+                    if (incident.categoryKey case final key?)
+                      Strings.keyLabel(key),
+                    ?incident.zoneName,
+                    formatTime(incident.createdAt),
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              DueLabel(incident),
+            ],
           ),
           const SizedBox(height: AppSpacing.md),
           Wrap(

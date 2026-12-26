@@ -7,6 +7,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart';
 import '../generated/protocol.dart';
 import '../services/event_bus.dart';
 import '../services/server_cache.dart';
+import '../services/targets.dart';
 import '../util/invite_code.dart';
 import 'templates.dart';
 
@@ -90,7 +91,9 @@ class DemoSeed {
       '''
       SELECT w."demoResetAt" AS reset, greatest(
         (SELECT max("updatedAt") FROM incident WHERE "workspaceId" = w.id),
-        (SELECT max("createdAt") FROM timeline_event WHERE "workspaceId" = w.id)
+        -- The server marks late reports by itself. That is not a visitor.
+        (SELECT max("createdAt") FROM timeline_event
+          WHERE "workspaceId" = w.id AND "eventType" <> 'overdue')
       ) AS changed
       FROM workspace w WHERE w.id = @id
       ''',
@@ -376,6 +379,7 @@ class DemoSeed {
   ) async {
     final now = DateTime.now();
     final active = <int, int>{};
+    final notices = <Notice>[];
     int? powerOutageId;
     for (final spec in _incidents) {
       final category = template.categories[spec.category]!;
@@ -397,6 +401,12 @@ class DemoSeed {
       final verifiedAt = spec.status == IncidentStatus.verified
           ? at(spec.workMinutes + 45)
           : null;
+      final priority = spec.priority ?? category.$1;
+      final dueAt = Targets.dueAt(created, priority);
+      final late =
+          openIncidentStatuses.contains(spec.status) &&
+          !spec.duplicateOfPowerOutage &&
+          dueAt.isBefore(now);
       final incident = await Incident.db.insertRow(
         session,
         Incident(
@@ -408,7 +418,7 @@ class DemoSeed {
           description: spec.text,
           rawText: spec.text,
           categoryKey: spec.category,
-          priority: spec.priority ?? category.$1,
+          priority: priority,
           requiredSkills: category.$2,
           zoneName: spec.zone,
           status: spec.status,
@@ -428,6 +438,8 @@ class DemoSeed {
           updatedAt: resolvedAt ?? at(spec.workMinutes),
           resolvedAt: resolvedAt,
           verifiedAt: verifiedAt,
+          dueAt: dueAt,
+          overdueAt: late ? dueAt : null,
         ),
         transaction: tx,
       );
@@ -457,6 +469,34 @@ class DemoSeed {
             transaction: tx,
           )
           .then((_) {});
+
+      /// Only the people visitors can sign in as have a list to look at.
+      void notice(
+        WorkspaceMember? reader,
+        NoticeType type,
+        DateTime time, {
+        WorkspaceMember? by,
+        String? detail,
+      }) {
+        if (reader != priya &&
+            reader != responders.first &&
+            reader != reporters.first) {
+          return;
+        }
+        notices.add(
+          Notice(
+            workspaceId: id,
+            memberId: reader!.id!,
+            incidentId: incident.id!,
+            type: type,
+            title: incident.title,
+            actorName: by?.displayName,
+            detail: detail,
+            isRead: now.difference(time) > const Duration(hours: 12),
+            createdAt: time,
+          ),
+        );
+      }
 
       await event(
         0,
@@ -497,6 +537,7 @@ class DemoSeed {
           'escalated',
           'No responder available. Needs manual assignment.',
         );
+        notice(priya, NoticeType.needsAssignment, at(1));
         continue;
       }
 
@@ -544,6 +585,18 @@ class DemoSeed {
         from: IncidentStatus.assigned,
         to: IncidentStatus.accepted,
       );
+      notice(worker, NoticeType.taskAssigned, at(1));
+      notice(reporter, NoticeType.reportAccepted, at(4), by: worker);
+      if (late) {
+        final minutes = dueAt.difference(created).inMinutes;
+        await event(
+          minutes,
+          'overdue',
+          'Past its target time. The admins were told.',
+        );
+        notice(priya, NoticeType.overdue, dueAt);
+        notice(worker, NoticeType.overdue, dueAt);
+      }
       if (status == IncidentStatus.accepted) continue;
       await event(
         9,
@@ -567,6 +620,14 @@ class DemoSeed {
         from: IncidentStatus.inProgress,
         to: IncidentStatus.resolved,
       );
+      notice(
+        priya,
+        NoticeType.toVerify,
+        resolvedAt!,
+        by: worker,
+        detail: spec.note,
+      );
+      notice(reporter, NoticeType.reportFixed, resolvedAt, by: worker);
       if (status == IncidentStatus.verified) {
         await event(
           spec.workMinutes + 45,
@@ -576,8 +637,13 @@ class DemoSeed {
           from: IncidentStatus.resolved,
           to: IncidentStatus.verified,
         );
+        notice(worker, NoticeType.workVerified, verifiedAt!, by: priya);
+        notice(reporter, NoticeType.reportVerified, verifiedAt, by: priya);
       }
     }
+    // The list is read by id, so the oldest goes in first.
+    notices.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    await Notice.db.insert(session, notices, transaction: tx);
     for (final worker in responders) {
       await WorkspaceMember.db.updateRow(
         session,

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:relayops_client/relayops_client.dart';
 
 import '../../core/cache.dart';
+import '../../core/due.dart';
 import '../../client.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -43,6 +44,7 @@ typedef IncidentQuery = ({
   String? zone,
   String? category,
   bool attention,
+  bool overdue,
   String search,
   bool oldest,
 });
@@ -54,6 +56,7 @@ IncidentQuery allIncidents(int workspaceId) => (
   zone: null,
   category: null,
   attention: false,
+  overdue: false,
   search: '',
   oldest: false,
 );
@@ -77,6 +80,7 @@ bool matchesQuery(IncidentQuery query, Incident incident) {
           incident.status == IncidentStatus.resolved ||
           (incident.status == IncidentStatus.triaged &&
               incident.needsManualAssignment)) &&
+      (!query.overdue || isOverdue(incident)) &&
       (search.isEmpty ||
           incident.title.toLowerCase().contains(search) ||
           incident.description.toLowerCase().contains(search));
@@ -135,6 +139,7 @@ class IncidentListNotifier extends AsyncNotifier<IncidentPage> {
       zoneName: query.zone,
       categoryKey: query.category,
       needsAttention: query.attention ? true : null,
+      overdue: query.overdue ? true : null,
       search: query.search.isEmpty ? null : query.search,
       oldestFirst: query.oldest ? true : null,
     );

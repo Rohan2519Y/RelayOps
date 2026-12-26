@@ -14,6 +14,7 @@ import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/cards.dart';
+import '../../widgets/due_label.dart';
 import '../../widgets/pills.dart';
 import '../../widgets/states.dart';
 import '../incidents/incident_providers.dart';
@@ -137,6 +138,7 @@ class _TaskCardState extends State<_TaskCard> {
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               StatusPill(_shown ?? incident.status),
               PriorityPill(incident.priority),
@@ -146,6 +148,7 @@ class _TaskCardState extends State<_TaskCard> {
                   color: AppColors.textMuted,
                   icon: Icons.place_outlined,
                 ),
+              DueLabel(incident),
             ],
           ),
           TaskControls(

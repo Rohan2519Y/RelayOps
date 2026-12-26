@@ -14,6 +14,7 @@
 import 'package:relayops_client/src/protocol/candidate.dart' as _i4ygw5nf;
 import 'package:relayops_client/src/protocol/incident.dart' as _iu7lm516;
 import 'package:relayops_client/src/protocol/member_info.dart' as _i48s47e0;
+import 'package:relayops_client/src/protocol/notice.dart' as _id26j3wj;
 import 'package:relayops_client/src/protocol/task_item.dart' as _ijwqd4yo;
 import 'package:relayops_client/src/protocol/workspace_summary.dart'
     as _ivvs83jj;
@@ -35,6 +36,8 @@ import 'incident_status.dart' as _ikduxsi0;
 import 'member_info.dart' as _i2slp771;
 import 'member_role.dart' as _insyygng;
 import 'named_count.dart' as _inpqfg19;
+import 'notice.dart' as _i8bpb14y;
+import 'notice_type.dart' as _inxiikba;
 import 'option.dart' as _i2sxqylm;
 import 'photo_upload.dart' as _ihl17tin;
 import 'priority.dart' as _isecxwh3;
@@ -66,6 +69,8 @@ export 'incident_status.dart';
 export 'member_info.dart';
 export 'member_role.dart';
 export 'named_count.dart';
+export 'notice.dart';
+export 'notice_type.dart';
 export 'option.dart';
 export 'photo_upload.dart';
 export 'priority.dart';
@@ -112,6 +117,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i2slp771.MemberInfo>,
           _isc.getType<_insyygng.MemberRole>,
           _isc.getType<_inpqfg19.NamedCount>,
+          _isc.getType<_i8bpb14y.Notice>,
+          _isc.getType<_inxiikba.NoticeType>,
           _isc.getType<_i2sxqylm.Option>,
           _isc.getType<_ihl17tin.PhotoUpload>,
           _isc.getType<_isecxwh3.Priority>,
@@ -143,6 +150,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i2slp771.MemberInfo?>,
           _isc.getType<_insyygng.MemberRole?>,
           _isc.getType<_inpqfg19.NamedCount?>,
+          _isc.getType<_i8bpb14y.Notice?>,
+          _isc.getType<_inxiikba.NoticeType?>,
           _isc.getType<_i2sxqylm.Option?>,
           _isc.getType<_ihl17tin.PhotoUpload?>,
           _isc.getType<_isecxwh3.Priority?>,
@@ -165,6 +174,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_inpqfg19.NamedCount>>,
           _isc.getType<List<String>>,
           _isc.getType<List<_ix34kgp9.TimelineEntry>>,
+          _isc.getType<List<_i8bpb14y.Notice>>,
+          _isc.getType<List<_i8bpb14y.Notice>?>,
           _isc.getType<List<_iy4wsyyx.Incident>>,
           _isc.getType<List<_iy4wsyyx.Incident>?>,
           _isc.getType<List<_ipfn5bj7.TaskItem>>,
@@ -175,6 +186,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<String>>,
           _isc.getType<List<_iu7lm516.Incident>>,
           _isc.getType<List<_i48s47e0.MemberInfo>>,
+          _isc.getType<List<_id26j3wj.Notice>>,
           _isc.getType<List<_ijwqd4yo.TaskItem>>,
           _isc.getType<List<_ivvs83jj.WorkspaceSummary>>,
         ],
@@ -196,6 +208,8 @@ class Protocol extends _isc.SerializationManager
           'MemberInfo',
           'MemberRole',
           'NamedCount',
+          'Notice',
+          'NoticeType',
           'Option',
           'PhotoUpload',
           'Priority',
@@ -279,6 +293,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _inpqfg19.NamedCount) {
       return _inpqfg19.NamedCount.fromJson(data) as T;
+    }
+    if (t == _i8bpb14y.Notice) {
+      return _i8bpb14y.Notice.fromJson(data) as T;
+    }
+    if (t == _inxiikba.NoticeType) {
+      return _inxiikba.NoticeType.fromJson(data) as T;
     }
     if (t == _i2sxqylm.Option) {
       return _i2sxqylm.Option.fromJson(data) as T;
@@ -377,6 +397,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_inpqfg19.NamedCount?>()) {
       return (data != null ? _inpqfg19.NamedCount.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_i8bpb14y.Notice?>()) {
+      return (data != null ? _i8bpb14y.Notice.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_inxiikba.NoticeType?>()) {
+      return (data != null ? _inxiikba.NoticeType.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_i2sxqylm.Option?>()) {
       return (data != null ? _i2sxqylm.Option.fromJson(data) : null) as T;
     }
@@ -461,6 +487,20 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i8bpb14y.Notice>) {
+      return (data as List)
+              .map((e) => deserialize<_i8bpb14y.Notice>(e))
+              .toList()
+          as T;
+    }
+    if (t == _isc.getType<List<_i8bpb14y.Notice>?>()) {
+      return (data != null
+              ? (data as List)
+                    .map((e) => deserialize<_i8bpb14y.Notice>(e))
+                    .toList()
+              : null)
+          as T;
+    }
     if (t == List<_iy4wsyyx.Incident>) {
       return (data as List)
               .map((e) => deserialize<_iy4wsyyx.Incident>(e))
@@ -522,6 +562,12 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_id26j3wj.Notice>) {
+      return (data as List)
+              .map((e) => deserialize<_id26j3wj.Notice>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ijwqd4yo.TaskItem>) {
       return (data as List)
               .map((e) => deserialize<_ijwqd4yo.TaskItem>(e))
@@ -562,6 +608,8 @@ class Protocol extends _isc.SerializationManager
       _i2slp771.MemberInfo => 'MemberInfo',
       _insyygng.MemberRole => 'MemberRole',
       _inpqfg19.NamedCount => 'NamedCount',
+      _i8bpb14y.Notice => 'Notice',
+      _inxiikba.NoticeType => 'NoticeType',
       _i2sxqylm.Option => 'Option',
       _ihl17tin.PhotoUpload => 'PhotoUpload',
       _isecxwh3.Priority => 'Priority',
@@ -620,6 +668,10 @@ class Protocol extends _isc.SerializationManager
         return 'MemberRole';
       case _inpqfg19.NamedCount():
         return 'NamedCount';
+      case _i8bpb14y.Notice():
+        return 'Notice';
+      case _inxiikba.NoticeType():
+        return 'NoticeType';
       case _i2sxqylm.Option():
         return 'Option';
       case _ihl17tin.PhotoUpload():
@@ -716,6 +768,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'NamedCount') {
       return deserialize<_inpqfg19.NamedCount>(data['data']);
+    }
+    if (dataClassName == 'Notice') {
+      return deserialize<_i8bpb14y.Notice>(data['data']);
+    }
+    if (dataClassName == 'NoticeType') {
+      return deserialize<_inxiikba.NoticeType>(data['data']);
     }
     if (dataClassName == 'Option') {
       return deserialize<_i2sxqylm.Option>(data['data']);

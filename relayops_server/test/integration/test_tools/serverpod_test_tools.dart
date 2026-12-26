@@ -30,6 +30,7 @@ import 'package:relayops_server/src/generated/incident_status.dart'
     as _iaj0i7d2;
 import 'package:relayops_server/src/generated/member_info.dart' as _ikyce5jp;
 import 'package:relayops_server/src/generated/member_role.dart' as _ijmjrfon;
+import 'package:relayops_server/src/generated/notice.dart' as _i0o6bu8l;
 import 'package:relayops_server/src/generated/photo_upload.dart' as _i918jwqg;
 import 'package:relayops_server/src/generated/priority.dart' as _ij4sklu5;
 import 'package:relayops_server/src/generated/task_item.dart' as _iw162oxf;
@@ -191,6 +192,8 @@ class TestEndpoints {
 
   late final _MemberEndpoint member;
 
+  late final _NoticeEndpoint notice;
+
   late final _TaskEndpoint task;
 
   late final _UploadEndpoint upload;
@@ -228,6 +231,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     member = _MemberEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    notice = _NoticeEndpoint(
       endpoints,
       serializationManager,
     );
@@ -1131,6 +1138,7 @@ class _IncidentEndpoint {
     String? zoneName,
     String? categoryKey,
     bool? needsAttention,
+    bool? overdue,
     String? search,
     bool? oldestFirst,
   }) async {
@@ -1154,6 +1162,7 @@ class _IncidentEndpoint {
             'zoneName': zoneName,
             'categoryKey': categoryKey,
             'needsAttention': needsAttention,
+            'overdue': overdue,
             'search': search,
             'oldestFirst': oldestFirst,
           }),
@@ -1561,6 +1570,120 @@ class _MemberEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_ikyce5jp.MemberInfo>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _NoticeEndpoint {
+  _NoticeEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<List<_i0o6bu8l.Notice>> listNotices(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId, {
+    int? beforeId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'notice',
+            method: 'listNotices',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'notice',
+          methodName: 'listNotices',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'beforeId': beforeId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i0o6bu8l.Notice>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<int> unreadCount(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'notice',
+            method: 'unreadCount',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'notice',
+          methodName: 'unreadCount',
+          parameters: _ist.testObjectToJson({'workspaceId': workspaceId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<int>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<int> markRead(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId, {
+    int? noticeId,
+    int? upToId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'notice',
+            method: 'markRead',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'notice',
+          methodName: 'markRead',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'noticeId': noticeId,
+            'upToId': upToId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<int>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

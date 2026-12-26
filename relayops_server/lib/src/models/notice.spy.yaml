@@ -1,0 +1,27 @@
+### One line in a member's notification list.
+class: Notice
+table: notice
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  ### The reader. Not a foreign key: checking one locks the member's row, which
+  ### assignment needs free. Rows are only written from a query over members.
+  memberId: int
+  incidentId: int, relation(parent=incident, onDelete=Cascade)
+  type: NoticeType
+  ### The report's title, copied so that the list reads one table.
+  title: String
+  ### Who did it. Null means the system.
+  actorName: String?
+  ### The comment or the reason.
+  detail: String?
+  isRead: bool, default=false
+  createdAt: DateTime, default=now
+indexes:
+  notice_member_idx:
+    fields: workspaceId, memberId, id
+  notice_unread_idx:
+    fields: memberId, isRead
+  notice_incident_idx:
+    fields: incidentId
+  notice_created_idx:
+    fields: createdAt

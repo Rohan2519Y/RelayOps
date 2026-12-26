@@ -1,5 +1,6 @@
 import 'package:relayops_server/src/generated/protocol.dart';
 import 'package:relayops_server/src/seed/demo_seed.dart';
+import 'package:relayops_server/src/services/incident_sweeper.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
@@ -56,6 +57,42 @@ void main() {
       expect(await resetIn(Duration.zero), isFalse);
       expect(await resetIn(const Duration(hours: 5)), isFalse);
       expect(await resetIn(const Duration(hours: 7)), isTrue);
+    });
+
+    test('when it is opened then there is something late and unread', () async {
+      final summary = await endpoints.admin.dashboardSummary(admin, demo.id!);
+      expect(summary.overdue, greaterThan(0));
+      final home = await endpoints.workspace.openWorkspace(admin, demo.id!);
+      expect(home.unread, greaterThan(0));
+      final notices = await endpoints.notice.listNotices(admin, demo.id!);
+      expect(
+        {for (final notice in notices) notice.type},
+        containsAll({
+          NoticeType.overdue,
+          NoticeType.toVerify,
+          NoticeType.needsAssignment,
+        }),
+      );
+    });
+
+    test('when the server marks a report late then it is not reset', () async {
+      await Incident.db.updateWhere(
+        session,
+        where: (t) =>
+            t.workspaceId.equals(demo.id!) &
+            t.status.equals(IncidentStatus.accepted),
+        columnValues: (t) => [
+          t.dueAt(DateTime.now().subtract(const Duration(minutes: 1))),
+        ],
+      );
+      await IncidentSweeper.sweep(session);
+      final marked = await TimelineEvent.db.count(
+        session,
+        where: (t) =>
+            t.workspaceId.equals(demo.id!) & t.eventType.equals('overdue'),
+      );
+      expect(marked, greaterThan(2));
+      expect(await resetIn(const Duration(minutes: 31)), isFalse);
     });
 
     test('when a visitor has left then it is reset once', () async {

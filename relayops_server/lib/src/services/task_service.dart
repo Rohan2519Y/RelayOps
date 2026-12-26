@@ -4,6 +4,8 @@ import '../generated/protocol.dart';
 import 'server_cache.dart';
 import 'event_bus.dart';
 import 'incident_state_machine.dart';
+import 'notifier.dart';
+import 'targets.dart';
 
 const openTaskStatuses = {
   TaskStatus.pending,
@@ -107,10 +109,10 @@ Future<void> returnToQueue(
   if (failures < maxAttempts || queued.needsManualAssignment) return;
 
   final top = Priority.values.length - 1;
+  final raised = Priority.values[(queued.priority.index + 1).clamp(0, top)];
   final flagged = await Incident.db.updateRow(
     session,
-    queued.copyWith(
-      priority: Priority.values[(queued.priority.index + 1).clamp(0, top)],
+    Targets.apply(queued, raised).copyWith(
       needsManualAssignment: true,
       updatedAt: DateTime.now(),
     ),
@@ -124,6 +126,14 @@ Future<void> returnToQueue(
     transaction: transaction,
   );
   events.add(EventBus.about('needs_manual_assignment', flagged));
+  await Notifier.tell(
+    session,
+    flagged,
+    NoticeType.needsAssignment,
+    admins: true,
+    transaction: transaction,
+    events: events,
+  );
 }
 
 /// Refusals and timeouts after which the system stops trying.

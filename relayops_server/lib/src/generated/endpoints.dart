@@ -27,6 +27,7 @@ import '../endpoints/admin_endpoint.dart' as _i5t1w2d2;
 import '../endpoints/auth_check_endpoint.dart' as _in2djb1x;
 import '../endpoints/incident_endpoint.dart' as _idvfe0v9;
 import '../endpoints/member_endpoint.dart' as _iyz2rnhz;
+import '../endpoints/notice_endpoint.dart' as _iaw8zfqb;
 import '../endpoints/task_endpoint.dart' as _idmllfay;
 import '../endpoints/upload_endpoint.dart' as _ik1hmt14;
 import '../endpoints/workspace_endpoint.dart' as _i9dwb32i;
@@ -80,6 +81,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'member',
+          null,
+        ),
+      'notice': _iaw8zfqb.NoticeEndpoint()
+        ..initialize(
+          server,
+          'notice',
           null,
         ),
       'task': _idmllfay.TaskEndpoint()
@@ -753,6 +760,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<bool?>(),
               nullable: true,
             ),
+            'overdue': _is.ParameterDescription(
+              name: 'overdue',
+              type: _is.getType<bool?>(),
+              nullable: true,
+            ),
             'search': _is.ParameterDescription(
               name: 'search',
               type: _is.getType<String?>(),
@@ -779,6 +791,7 @@ class Endpoints extends _is.EndpointDispatch {
                     zoneName: params['zoneName'],
                     categoryKey: params['categoryKey'],
                     needsAttention: params['needsAttention'],
+                    overdue: params['overdue'],
                     search: params['search'],
                     oldestFirst: params['oldestFirst'],
                   ),
@@ -1074,6 +1087,87 @@ class Endpoints extends _is.EndpointDispatch {
                     params['workspaceId'],
                     params['memberId'],
                     params['zone'],
+                  ),
+        ),
+      },
+    );
+    connectors['notice'] = _is.EndpointConnector(
+      name: 'notice',
+      endpoint: endpoints['notice']!,
+      methodConnectors: {
+        'listNotices': _is.MethodConnector(
+          name: 'listNotices',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'beforeId': _is.ParameterDescription(
+              name: 'beforeId',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['notice'] as _iaw8zfqb.NoticeEndpoint).listNotices(
+                    session,
+                    params['workspaceId'],
+                    beforeId: params['beforeId'],
+                  ),
+        ),
+        'unreadCount': _is.MethodConnector(
+          name: 'unreadCount',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['notice'] as _iaw8zfqb.NoticeEndpoint).unreadCount(
+                    session,
+                    params['workspaceId'],
+                  ),
+        ),
+        'markRead': _is.MethodConnector(
+          name: 'markRead',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'noticeId': _is.ParameterDescription(
+              name: 'noticeId',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+            'upToId': _is.ParameterDescription(
+              name: 'upToId',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['notice'] as _iaw8zfqb.NoticeEndpoint).markRead(
+                    session,
+                    params['workspaceId'],
+                    noticeId: params['noticeId'],
+                    upToId: params['upToId'],
                   ),
         ),
       },

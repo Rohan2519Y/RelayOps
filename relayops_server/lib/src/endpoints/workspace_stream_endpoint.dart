@@ -25,11 +25,19 @@ class WorkspaceStreamEndpoint extends Endpoint {
     yield WorkspaceEvent(
       eventType: 'connected',
       workspaceId: workspaceId,
-      changed:
-          since == null || await _changedSince(session, workspaceId, since),
+      changed: since == null || await _changedSince(session, member, since),
     );
 
     await for (final event in events) {
+      if (event.notices case final notices?) {
+        // Private, also from admins: each reader gets their own.
+        final mine = [
+          for (final notice in notices)
+            if (notice.memberId == member.id) notice,
+        ];
+        if (mine.isNotEmpty) yield event.copyWith(notices: mine);
+        continue;
+      }
       // The role may have changed, so read it again before deciding. Any
       // event about this member can carry a role change, not only the
       // availability one. A removed member makes requireMember throw, which
@@ -54,15 +62,24 @@ class WorkspaceStreamEndpoint extends Endpoint {
   /// A little earlier than asked, for changes that were still being saved.
   static Future<bool> _changedSince(
     Session session,
-    int workspaceId,
+    WorkspaceMember member,
     DateTime since,
   ) async {
-    final newer = await Incident.db.findFirstRow(
-      session,
-      where: (t) =>
-          t.workspaceId.equals(workspaceId) &
-          (t.updatedAt > since.subtract(const Duration(seconds: 2))),
-    );
-    return newer != null;
+    final from = since.subtract(const Duration(seconds: 2));
+    final (incident, notice) = await (
+      Incident.db.findFirstRow(
+        session,
+        where: (t) =>
+            t.workspaceId.equals(member.workspaceId) & (t.updatedAt > from),
+      ),
+      Notice.db.findFirstRow(
+        session,
+        where: (t) =>
+            t.workspaceId.equals(member.workspaceId) &
+            t.memberId.equals(member.id!) &
+            (t.createdAt > from),
+      ),
+    ).wait;
+    return incident != null || notice != null;
   }
 }

@@ -42,6 +42,8 @@ abstract class Incident
     DateTime? updatedAt,
     this.resolvedAt,
     this.verifiedAt,
+    this.dueAt,
+    this.overdueAt,
   }) : priority = priority ?? _isecxwh3.Priority.medium,
        status = status ?? _ikduxsi0.IncidentStatus.reported,
        duplicateCount = duplicateCount ?? 0,
@@ -74,6 +76,8 @@ abstract class Incident
     DateTime? updatedAt,
     DateTime? resolvedAt,
     DateTime? verifiedAt,
+    DateTime? dueAt,
+    DateTime? overdueAt,
   }) = _IncidentImpl;
 
   factory Incident.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -133,6 +137,12 @@ abstract class Incident
           : _isc.DateTimeJsonExtension.fromJson(
               jsonSerialization['verifiedAt'],
             ),
+      dueAt: jsonSerialization['dueAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['dueAt']),
+      overdueAt: jsonSerialization['overdueAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['overdueAt']),
     );
   }
 
@@ -187,6 +197,12 @@ abstract class Incident
 
   DateTime? verifiedAt;
 
+  /// When it should be resolved, from its priority. Null before triage.
+  DateTime? dueAt;
+
+  /// When the server noticed that [dueAt] had passed and told the admins.
+  DateTime? overdueAt;
+
   /// Returns a shallow copy of this [Incident]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -214,6 +230,8 @@ abstract class Incident
     DateTime? updatedAt,
     DateTime? resolvedAt = const _isc.$UndefinedDateTime(),
     DateTime? verifiedAt = const _isc.$UndefinedDateTime(),
+    DateTime? dueAt = const _isc.$UndefinedDateTime(),
+    DateTime? overdueAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -242,6 +260,8 @@ abstract class Incident
       'updatedAt': updatedAt.toJson(),
       if (resolvedAt != null) 'resolvedAt': resolvedAt?.toJson(),
       if (verifiedAt != null) 'verifiedAt': verifiedAt?.toJson(),
+      if (dueAt != null) 'dueAt': dueAt?.toJson(),
+      if (overdueAt != null) 'overdueAt': overdueAt?.toJson(),
     };
   }
 
@@ -272,6 +292,8 @@ abstract class Incident
       'updatedAt': updatedAt.toJson(),
       if (resolvedAt != null) 'resolvedAt': resolvedAt?.toJson(),
       if (verifiedAt != null) 'verifiedAt': verifiedAt?.toJson(),
+      if (dueAt != null) 'dueAt': dueAt?.toJson(),
+      if (overdueAt != null) 'overdueAt': overdueAt?.toJson(),
     };
   }
 
@@ -308,6 +330,8 @@ class _IncidentImpl extends Incident {
     DateTime? updatedAt,
     DateTime? resolvedAt,
     DateTime? verifiedAt,
+    DateTime? dueAt,
+    DateTime? overdueAt,
   }) : super._(
          id: id,
          workspaceId: workspaceId,
@@ -332,6 +356,8 @@ class _IncidentImpl extends Incident {
          updatedAt: updatedAt,
          resolvedAt: resolvedAt,
          verifiedAt: verifiedAt,
+         dueAt: dueAt,
+         overdueAt: overdueAt,
        );
 
   /// Returns a shallow copy of this [Incident]
@@ -362,6 +388,8 @@ class _IncidentImpl extends Incident {
     DateTime? updatedAt,
     DateTime? resolvedAt = const _isc.$UndefinedDateTime(),
     DateTime? verifiedAt = const _isc.$UndefinedDateTime(),
+    DateTime? dueAt = const _isc.$UndefinedDateTime(),
+    DateTime? overdueAt = const _isc.$UndefinedDateTime(),
   }) {
     return Incident(
       id: id is int? ? id : this.id,
@@ -397,6 +425,10 @@ class _IncidentImpl extends Incident {
       verifiedAt: verifiedAt is _isc.UndefinedSentinel
           ? this.verifiedAt
           : verifiedAt,
+      dueAt: dueAt is _isc.UndefinedSentinel ? this.dueAt : dueAt,
+      overdueAt: overdueAt is _isc.UndefinedSentinel
+          ? this.overdueAt
+          : overdueAt,
     );
   }
 }

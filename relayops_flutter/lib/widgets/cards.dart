@@ -11,11 +11,13 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.selected = false,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final bool selected;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -30,7 +32,7 @@ class AppCard extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: padding,
         child: child,
       ),
     ),

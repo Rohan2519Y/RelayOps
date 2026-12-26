@@ -6,6 +6,7 @@ import '../services/assignment_service.dart';
 import '../services/event_bus.dart';
 import '../services/server_cache.dart';
 import '../services/incident_state_machine.dart';
+import '../services/targets.dart';
 import '../services/task_service.dart';
 import '../seed/demo_seed.dart';
 import '../services/workspace_guard.dart';
@@ -37,7 +38,7 @@ class AdminEndpoint extends Endpoint {
     final averages = await session.db.unsafeQuery(
       '''
       WITH recent AS (
-        SELECT id, "createdAt", "resolvedAt" FROM incident
+        SELECT id, "createdAt", "resolvedAt", "dueAt" FROM incident
         WHERE "workspaceId" = @workspace
         ORDER BY id DESC LIMIT @limit
       ), counts AS (
@@ -48,7 +49,9 @@ class AdminEndpoint extends Endpoint {
             AND priority = 'critical') AS critical,
           count(*) FILTER (WHERE status = 'triaged' AND "needsManualAssignment")
             AS unassigned,
-          count(*) FILTER (WHERE status = 'resolved') AS to_verify
+          count(*) FILTER (WHERE status = 'resolved') AS to_verify,
+          count(*) FILTER (WHERE status = ANY(@open) AND "duplicateOfId" IS NULL
+            AND "dueAt" < @now) AS overdue
         FROM incident
         WHERE "workspaceId" = @workspace
           AND status = ANY(@open || ARRAY['resolved'])
@@ -61,25 +64,19 @@ class AdminEndpoint extends Endpoint {
              GROUP BY "incidentId"
            ) first_task ON first_task."incidentId" = recent.id) AS assign_seconds,
         (SELECT avg(extract(epoch FROM ("resolvedAt" - "createdAt")))::float8
-           FROM recent WHERE "resolvedAt" IS NOT NULL) AS resolve_seconds
+           FROM recent WHERE "resolvedAt" IS NOT NULL) AS resolve_seconds,
+        (SELECT 100.0 * avg(("resolvedAt" <= "dueAt")::int)::float8
+           FROM recent WHERE "resolvedAt" IS NOT NULL) AS on_time
       FROM counts
       ''',
       parameters: QueryParameters.named({
         'workspace': workspaceId,
         'limit': _averageOver,
-        'open': [
-          for (final status in const [
-            IncidentStatus.reported,
-            IncidentStatus.triaged,
-            IncidentStatus.assigned,
-            IncidentStatus.accepted,
-            IncidentStatus.inProgress,
-          ])
-            status.name,
-        ],
+        'now': DateTime.now().toUtc(),
+        'open': [for (final status in openIncidentStatuses) status.name],
       }),
     );
-    int? seconds(Object? value) =>
+    int? rounded(Object? value) =>
         value == null ? null : (value as num).round();
     final row = averages.first.toColumnMap();
 
@@ -88,8 +85,10 @@ class AdminEndpoint extends Endpoint {
       critical: row['critical'] as int,
       needsAssignment: row['unassigned'] as int,
       toVerify: row['to_verify'] as int,
-      averageAssignSeconds: seconds(row['assign_seconds']),
-      averageResolveSeconds: seconds(row['resolve_seconds']),
+      averageAssignSeconds: rounded(row['assign_seconds']),
+      averageResolveSeconds: rounded(row['resolve_seconds']),
+      overdue: row['overdue'] as int,
+      onTimePercent: rounded(row['on_time']),
     );
   }
 
@@ -318,6 +317,9 @@ class AdminEndpoint extends Endpoint {
           needsManualAssignment: false,
           resolvedAt: null,
           verifiedAt: null,
+          // The work starts over, and so does its time.
+          dueAt: Targets.dueAt(DateTime.now(), incident.priority),
+          overdueAt: null,
         ),
         IncidentStatus.triaged,
         eventType: 'reopened',
@@ -546,9 +548,8 @@ class AdminEndpoint extends Endpoint {
       }
       final updated = await Incident.db.updateRow(
         session,
-        incident.copyWith(
+        Targets.apply(incident, priority).copyWith(
           categoryKey: category.key,
-          priority: priority,
           zoneName: zone.name,
           requiredSkills: category.defaultSkills,
           triageSource: TriageSource.manual,
