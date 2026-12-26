@@ -38,6 +38,16 @@ class WorkspaceStreamEndpoint extends Endpoint {
         if (mine.isNotEmpty) yield event.copyWith(notices: mine);
         continue;
       }
+      // Every report was replaced, and roles were put back: all must reload.
+      if (event.eventType == 'demo_reset') {
+        member = await WorkspaceGuard.requireMember(
+          session,
+          workspaceId,
+          fresh: true,
+        );
+        yield event;
+        continue;
+      }
       // The role may have changed, so read it again before deciding. Any
       // event about this member can carry a role change, not only the
       // availability one. A removed member makes requireMember throw, which

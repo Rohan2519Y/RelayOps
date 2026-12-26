@@ -59,6 +59,34 @@ void main() {
       expect(await resetIn(const Duration(hours: 7)), isTrue);
     });
 
+    test('when it is reset then everyone watching is told', () async {
+      for (final email in [
+        DemoSeed.adminEmail,
+        DemoSeed.responderEmail,
+        DemoSeed.reporterEmail,
+      ]) {
+        final account = await EmailAccount.db.findFirstRow(
+          session,
+          where: (t) => t.email.equals(email),
+        );
+        final person = sessionBuilder.copyWith(
+          authentication: AuthenticationOverride.authenticationInfo(
+            account!.authUserId.toString(),
+            {},
+          ),
+        );
+        final seen = <String>[];
+        final watching = endpoints.workspaceStream
+            .watchWorkspace(person, demo.id!)
+            .listen((event) => seen.add(event.eventType));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await DemoSeed.reset(session, demo.id!);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await watching.cancel();
+        expect(seen, ['connected', 'demo_reset'], reason: email);
+      }
+    });
+
     test('when a report is opened then its history is in order', () async {
       final incidents = await Incident.db.find(
         session,
