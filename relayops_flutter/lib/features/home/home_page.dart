@@ -41,8 +41,6 @@ class HomePage extends StatelessWidget {
               const _Section(Strings.homeFeaturesTitle),
               const _Grid(minWidth: 300, children: _features),
               _gap,
-              const _Start(),
-              const SizedBox(height: 48),
               Text(
                 Strings.builtWith,
                 textAlign: TextAlign.center,
@@ -228,17 +226,4 @@ class _Point extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The way in again, for those who read to the end.
-class _Start extends StatelessWidget {
-  const _Start();
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480),
-      child: const DemoButtons(),
-    ),
-  );
 }
