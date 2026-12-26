@@ -4,6 +4,7 @@ import '../generated/protocol.dart';
 import '../services/assignment_rules.dart';
 import '../services/assignment_service.dart';
 import '../services/event_bus.dart';
+import '../services/repeats.dart';
 import '../services/server_cache.dart';
 import '../services/incident_state_machine.dart';
 import '../services/targets.dart';
@@ -317,6 +318,7 @@ class AdminEndpoint extends Endpoint {
           needsManualAssignment: false,
           resolvedAt: null,
           verifiedAt: null,
+          rating: null,
           // The work starts over, and so does its time.
           dueAt: Targets.dueAt(DateTime.now(), incident.priority),
           overdueAt: null,
@@ -346,11 +348,13 @@ class AdminEndpoint extends Endpoint {
     final since = today.subtract(Duration(days: span - 1));
 
     // Everything is counted in Postgres in one query, so the cost does not
-    // grow with the rows in the window and no rows are read into Dart.
-    final rows = await session.db.unsafeQuery(
+    // grow with the rows in the window and no rows are read into Dart. The
+    // repeat problems have a window of their own and are read alongside.
+    final repeating = Repeats.list(session, workspaceId);
+    final counting = session.db.unsafeQuery(
       '''
       WITH win AS (
-        SELECT id, "createdAt", "resolvedAt", "categoryKey", "zoneName"
+        SELECT id, "createdAt", "resolvedAt", "categoryKey", "zoneName", rating
         FROM incident
         WHERE "workspaceId" = @workspace
           AND ("createdAt" >= @since OR "resolvedAt" >= @since)
@@ -362,6 +366,10 @@ class AdminEndpoint extends Endpoint {
       SELECT 'resolved', date_trunc('day', "resolvedAt"), NULL, count(*),
              sum(extract(epoch FROM "resolvedAt" - "createdAt"))::float8
       FROM win WHERE "resolvedAt" >= @since GROUP BY 2
+      UNION ALL
+      SELECT 'rating', NULL, NULL, count(*), sum(rating)::float8
+      FROM win WHERE "resolvedAt" >= @since AND rating IS NOT NULL
+      HAVING count(*) > 0
       UNION ALL
       SELECT 'category', NULL, "categoryKey", count(*), NULL
       FROM win WHERE "createdAt" >= @since AND "categoryKey" IS NOT NULL
@@ -384,6 +392,7 @@ class AdminEndpoint extends Endpoint {
         'since': since,
       }),
     );
+    final (rows, repeats) = await (counting, repeating).wait;
     final reported = <DateTime, int>{};
     final resolved = <DateTime, int>{};
     final categories = <String, int>{};
@@ -392,6 +401,8 @@ class AdminEndpoint extends Endpoint {
     var reportedTotal = 0;
     var resolvedTotal = 0;
     var resolveSeconds = 0.0;
+    var ratings = 0;
+    var stars = 0.0;
     for (final row in rows) {
       final map = row.toColumnMap();
       final n = map['n'] as int;
@@ -408,6 +419,9 @@ class AdminEndpoint extends Endpoint {
           resolved[day()] = n;
           resolvedTotal += n;
           resolveSeconds += map['seconds'] as double;
+        case 'rating':
+          ratings = n;
+          stars = map['seconds'] as double;
         case 'category':
           categories[map['name'] as String] = n;
         case 'zone':
@@ -447,6 +461,9 @@ class AdminEndpoint extends Endpoint {
       averageResolveSeconds: resolvedTotal == 0
           ? null
           : resolveSeconds ~/ resolvedTotal,
+      averageRating: ratings == 0 ? null : stars / ratings,
+      ratings: ratings,
+      repeats: repeats,
     );
   }
 

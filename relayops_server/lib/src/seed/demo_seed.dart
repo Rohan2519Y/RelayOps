@@ -6,6 +6,7 @@ import 'package:serverpod_auth_idp_server/providers/email.dart';
 
 import '../generated/protocol.dart';
 import '../services/event_bus.dart';
+import '../services/repeats.dart';
 import '../services/server_cache.dart';
 import '../services/targets.dart';
 import '../util/invite_code.dart';
@@ -424,6 +425,8 @@ class DemoSeed {
           status: spec.status,
           duplicateOfId: spec.duplicateOfPowerOutage ? powerOutageId : null,
           duplicateCount: spec.duplicateOfPowerOutage ? 0 : spec.duplicates,
+          supportCount: spec.supporters.length,
+          rating: spec.status == IncidentStatus.verified ? spec.rating : null,
           triageSource: TriageSource.rules,
           photoUrls: [],
           assignedMemberId:
@@ -512,6 +515,31 @@ class DemoSeed {
         from: IncidentStatus.reported,
         to: IncidentStatus.triaged,
       );
+      for (final (index, who) in spec.supporters.indexed) {
+        await IncidentSupport.db.insertRow(
+          session,
+          IncidentSupport(
+            workspaceId: id,
+            incidentId: incident.id!,
+            memberId: reporters[who].id!,
+          ),
+          transaction: tx,
+        );
+        await event(
+          3 + index * 4,
+          'supported',
+          'Has this problem too',
+          by: reporters[who],
+        );
+      }
+      if (spec.repeats > 0) {
+        notice(
+          priya,
+          NoticeType.repeatProblem,
+          at(0),
+          detail: Repeats.describe(spec.zone, spec.repeats),
+        );
+      }
       if (spec.duplicateOfPowerOutage) {
         await event(
           1,
@@ -637,6 +665,12 @@ class DemoSeed {
           from: IncidentStatus.resolved,
           to: IncidentStatus.verified,
         );
+        await event(
+          spec.workMinutes + 60,
+          'rated',
+          'Rated ${spec.rating} out of 5',
+          by: reporter,
+        );
         notice(worker, NoticeType.workVerified, verifiedAt!, by: priya);
         notice(reporter, NoticeType.reportVerified, verifiedAt, by: priya);
       }
@@ -736,6 +770,9 @@ class _Spec {
     this.score = 95,
     this.comment,
     this.duplicates = 0,
+    this.supporters = const [],
+    this.rating = 5,
+    this.repeats = 0,
     this.markPowerOutage = false,
     this.duplicateOfPowerOutage = false,
   });
@@ -753,6 +790,15 @@ class _Spec {
   final int score;
   final String? comment;
   final int duplicates;
+
+  /// Reporters who said "Me too".
+  final List<int> supporters;
+
+  /// Stars, if it was verified.
+  final int rating;
+
+  /// How often this came back, if the admin was told so.
+  final int repeats;
   final bool markPowerOutage;
   final bool duplicateOfPowerOutage;
 }
@@ -761,6 +807,17 @@ const _h = 60;
 const _d = 24 * 60;
 
 const _incidents = <_Spec>[
+  _Spec(
+    'Hand basin leaking in the Block A washroom',
+    'Block A',
+    'plumbing',
+    2,
+    13 * _d,
+    IncidentStatus.verified,
+    responder: 0,
+    note: 'Tightened the pipe under the basin',
+    rating: 3,
+  ),
   _Spec(
     'Water leaking from the ceiling near the lift',
     'Lobby',
@@ -822,6 +879,7 @@ const _incidents = <_Spec>[
     responder: 1,
     note: 'Replaced the lamp',
     workMinutes: 35,
+    rating: 4,
   ),
   _Spec(
     'Tap running non-stop in the cafeteria kitchen',
@@ -853,6 +911,7 @@ const _incidents = <_Spec>[
     IncidentStatus.verified,
     responder: 2,
     note: 'Tightened the fan mount',
+    rating: 4,
     score: 80,
   ),
   _Spec(
@@ -950,6 +1009,7 @@ const _incidents = <_Spec>[
     40,
     IncidentStatus.accepted,
     responder: 0,
+    repeats: 3,
   ),
   _Spec(
     'Suspicious bag left near the gate',
@@ -977,6 +1037,7 @@ const _incidents = <_Spec>[
     4,
     18,
     IncidentStatus.triaged,
+    supporters: [1, 2],
   ),
   _Spec(
     'Projector not working in room 4',

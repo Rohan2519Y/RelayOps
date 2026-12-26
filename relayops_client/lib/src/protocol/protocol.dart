@@ -14,6 +14,7 @@
 import 'package:relayops_client/src/protocol/candidate.dart' as _i4ygw5nf;
 import 'package:relayops_client/src/protocol/incident.dart' as _iu7lm516;
 import 'package:relayops_client/src/protocol/member_info.dart' as _i48s47e0;
+import 'package:relayops_client/src/protocol/nearby_problem.dart' as _i1gkmhlh;
 import 'package:relayops_client/src/protocol/notice.dart' as _id26j3wj;
 import 'package:relayops_client/src/protocol/task_item.dart' as _ijwqd4yo;
 import 'package:relayops_client/src/protocol/workspace_summary.dart'
@@ -36,6 +37,7 @@ import 'incident_status.dart' as _ikduxsi0;
 import 'member_info.dart' as _i2slp771;
 import 'member_role.dart' as _insyygng;
 import 'named_count.dart' as _inpqfg19;
+import 'nearby_problem.dart' as _i8rz880f;
 import 'notice.dart' as _i8bpb14y;
 import 'notice_type.dart' as _inxiikba;
 import 'option.dart' as _i2sxqylm;
@@ -43,6 +45,7 @@ import 'photo_upload.dart' as _ihl17tin;
 import 'priority.dart' as _isecxwh3;
 import 'relay_error_code.dart' as _irtukar9;
 import 'relay_exception.dart' as _i52vhygr;
+import 'repeat_problem.dart' as _iuppvzps;
 import 'skill_def.dart' as _ikqjz5j5;
 import 'task.dart' as _iwn6t6fs;
 import 'task_item.dart' as _ipfn5bj7;
@@ -69,6 +72,7 @@ export 'incident_status.dart';
 export 'member_info.dart';
 export 'member_role.dart';
 export 'named_count.dart';
+export 'nearby_problem.dart';
 export 'notice.dart';
 export 'notice_type.dart';
 export 'option.dart';
@@ -76,6 +80,7 @@ export 'photo_upload.dart';
 export 'priority.dart';
 export 'relay_error_code.dart';
 export 'relay_exception.dart';
+export 'repeat_problem.dart';
 export 'skill_def.dart';
 export 'task.dart';
 export 'task_item.dart';
@@ -117,6 +122,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i2slp771.MemberInfo>,
           _isc.getType<_insyygng.MemberRole>,
           _isc.getType<_inpqfg19.NamedCount>,
+          _isc.getType<_i8rz880f.NearbyProblem>,
           _isc.getType<_i8bpb14y.Notice>,
           _isc.getType<_inxiikba.NoticeType>,
           _isc.getType<_i2sxqylm.Option>,
@@ -124,6 +130,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_isecxwh3.Priority>,
           _isc.getType<_irtukar9.RelayErrorCode>,
           _isc.getType<_i52vhygr.RelayException>,
+          _isc.getType<_iuppvzps.RepeatProblem>,
           _isc.getType<_ikqjz5j5.SkillDef>,
           _isc.getType<_iwn6t6fs.Task>,
           _isc.getType<_ipfn5bj7.TaskItem>,
@@ -150,6 +157,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i2slp771.MemberInfo?>,
           _isc.getType<_insyygng.MemberRole?>,
           _isc.getType<_inpqfg19.NamedCount?>,
+          _isc.getType<_i8rz880f.NearbyProblem?>,
           _isc.getType<_i8bpb14y.Notice?>,
           _isc.getType<_inxiikba.NoticeType?>,
           _isc.getType<_i2sxqylm.Option?>,
@@ -157,6 +165,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_isecxwh3.Priority?>,
           _isc.getType<_irtukar9.RelayErrorCode?>,
           _isc.getType<_i52vhygr.RelayException?>,
+          _isc.getType<_iuppvzps.RepeatProblem?>,
           _isc.getType<_ikqjz5j5.SkillDef?>,
           _isc.getType<_iwn6t6fs.Task?>,
           _isc.getType<_ipfn5bj7.TaskItem?>,
@@ -172,6 +181,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ixcxr4o1.Zone?>,
           _isc.getType<List<_iq2cjjdw.DayCount>>,
           _isc.getType<List<_inpqfg19.NamedCount>>,
+          _isc.getType<List<_iuppvzps.RepeatProblem>>,
           _isc.getType<List<String>>,
           _isc.getType<List<_ix34kgp9.TimelineEntry>>,
           _isc.getType<List<_i8bpb14y.Notice>>,
@@ -185,6 +195,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_i4ygw5nf.Candidate>>,
           _isc.getType<List<String>>,
           _isc.getType<List<_iu7lm516.Incident>>,
+          _isc.getType<List<_i1gkmhlh.NearbyProblem>>,
           _isc.getType<List<_i48s47e0.MemberInfo>>,
           _isc.getType<List<_id26j3wj.Notice>>,
           _isc.getType<List<_ijwqd4yo.TaskItem>>,
@@ -208,6 +219,7 @@ class Protocol extends _isc.SerializationManager
           'MemberInfo',
           'MemberRole',
           'NamedCount',
+          'NearbyProblem',
           'Notice',
           'NoticeType',
           'Option',
@@ -215,6 +227,7 @@ class Protocol extends _isc.SerializationManager
           'Priority',
           'RelayErrorCode',
           'RelayException',
+          'RepeatProblem',
           'SkillDef',
           'Task',
           'TaskItem',
@@ -294,6 +307,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _inpqfg19.NamedCount) {
       return _inpqfg19.NamedCount.fromJson(data) as T;
     }
+    if (t == _i8rz880f.NearbyProblem) {
+      return _i8rz880f.NearbyProblem.fromJson(data) as T;
+    }
     if (t == _i8bpb14y.Notice) {
       return _i8bpb14y.Notice.fromJson(data) as T;
     }
@@ -314,6 +330,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _i52vhygr.RelayException) {
       return _i52vhygr.RelayException.fromJson(data) as T;
+    }
+    if (t == _iuppvzps.RepeatProblem) {
+      return _iuppvzps.RepeatProblem.fromJson(data) as T;
     }
     if (t == _ikqjz5j5.SkillDef) {
       return _ikqjz5j5.SkillDef.fromJson(data) as T;
@@ -397,6 +416,10 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_inpqfg19.NamedCount?>()) {
       return (data != null ? _inpqfg19.NamedCount.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_i8rz880f.NearbyProblem?>()) {
+      return (data != null ? _i8rz880f.NearbyProblem.fromJson(data) : null)
+          as T;
+    }
     if (t == _isc.getType<_i8bpb14y.Notice?>()) {
       return (data != null ? _i8bpb14y.Notice.fromJson(data) : null) as T;
     }
@@ -418,6 +441,10 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_i52vhygr.RelayException?>()) {
       return (data != null ? _i52vhygr.RelayException.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_iuppvzps.RepeatProblem?>()) {
+      return (data != null ? _iuppvzps.RepeatProblem.fromJson(data) : null)
           as T;
     }
     if (t == _isc.getType<_ikqjz5j5.SkillDef?>()) {
@@ -475,6 +502,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_inpqfg19.NamedCount>) {
       return (data as List)
               .map((e) => deserialize<_inpqfg19.NamedCount>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iuppvzps.RepeatProblem>) {
+      return (data as List)
+              .map((e) => deserialize<_iuppvzps.RepeatProblem>(e))
               .toList()
           as T;
     }
@@ -556,6 +589,12 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i1gkmhlh.NearbyProblem>) {
+      return (data as List)
+              .map((e) => deserialize<_i1gkmhlh.NearbyProblem>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_i48s47e0.MemberInfo>) {
       return (data as List)
               .map((e) => deserialize<_i48s47e0.MemberInfo>(e))
@@ -608,6 +647,7 @@ class Protocol extends _isc.SerializationManager
       _i2slp771.MemberInfo => 'MemberInfo',
       _insyygng.MemberRole => 'MemberRole',
       _inpqfg19.NamedCount => 'NamedCount',
+      _i8rz880f.NearbyProblem => 'NearbyProblem',
       _i8bpb14y.Notice => 'Notice',
       _inxiikba.NoticeType => 'NoticeType',
       _i2sxqylm.Option => 'Option',
@@ -615,6 +655,7 @@ class Protocol extends _isc.SerializationManager
       _isecxwh3.Priority => 'Priority',
       _irtukar9.RelayErrorCode => 'RelayErrorCode',
       _i52vhygr.RelayException => 'RelayException',
+      _iuppvzps.RepeatProblem => 'RepeatProblem',
       _ikqjz5j5.SkillDef => 'SkillDef',
       _iwn6t6fs.Task => 'Task',
       _ipfn5bj7.TaskItem => 'TaskItem',
@@ -668,6 +709,8 @@ class Protocol extends _isc.SerializationManager
         return 'MemberRole';
       case _inpqfg19.NamedCount():
         return 'NamedCount';
+      case _i8rz880f.NearbyProblem():
+        return 'NearbyProblem';
       case _i8bpb14y.Notice():
         return 'Notice';
       case _inxiikba.NoticeType():
@@ -682,6 +725,8 @@ class Protocol extends _isc.SerializationManager
         return 'RelayErrorCode';
       case _i52vhygr.RelayException():
         return 'RelayException';
+      case _iuppvzps.RepeatProblem():
+        return 'RepeatProblem';
       case _ikqjz5j5.SkillDef():
         return 'SkillDef';
       case _iwn6t6fs.Task():
@@ -769,6 +814,9 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'NamedCount') {
       return deserialize<_inpqfg19.NamedCount>(data['data']);
     }
+    if (dataClassName == 'NearbyProblem') {
+      return deserialize<_i8rz880f.NearbyProblem>(data['data']);
+    }
     if (dataClassName == 'Notice') {
       return deserialize<_i8bpb14y.Notice>(data['data']);
     }
@@ -789,6 +837,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'RelayException') {
       return deserialize<_i52vhygr.RelayException>(data['data']);
+    }
+    if (dataClassName == 'RepeatProblem') {
+      return deserialize<_iuppvzps.RepeatProblem>(data['data']);
     }
     if (dataClassName == 'SkillDef') {
       return deserialize<_ikqjz5j5.SkillDef>(data['data']);

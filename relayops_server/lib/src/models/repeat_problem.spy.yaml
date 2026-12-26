@@ -1,0 +1,6 @@
+### The same kind of problem, reported again and again in one zone.
+class: RepeatProblem
+fields:
+  zoneName: String
+  categoryKey: String
+  count: int

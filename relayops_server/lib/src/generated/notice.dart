@@ -26,8 +26,10 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
     this.actorName,
     this.detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) : isRead = isRead ?? false,
+       canOpen = canOpen ?? true,
        createdAt = createdAt ?? DateTime.now();
 
   factory Notice({
@@ -40,6 +42,7 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? actorName,
     String? detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) = _NoticeImpl;
 
@@ -58,6 +61,9 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
       isRead: jsonSerialization['isRead'] == null
           ? null
           : _is.BoolJsonExtension.fromJson(jsonSerialization['isRead']),
+      canOpen: jsonSerialization['canOpen'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['canOpen']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -92,6 +98,10 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   bool isRead;
 
+  /// False for people who joined someone else's report: they hear about it but
+  /// may not open it.
+  bool canOpen;
+
   DateTime createdAt;
 
   @override
@@ -110,6 +120,7 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
     String? actorName,
     String? detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   });
   @override
@@ -125,6 +136,7 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (actorName != null) 'actorName': actorName,
       if (detail != null) 'detail': detail,
       'isRead': isRead,
+      'canOpen': canOpen,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -142,6 +154,7 @@ abstract class Notice implements _is.TableRow<int?>, _is.ProtocolSerialization {
       if (actorName != null) 'actorName': actorName,
       if (detail != null) 'detail': detail,
       'isRead': isRead,
+      'canOpen': canOpen,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -187,6 +200,7 @@ class _NoticeImpl extends Notice {
     String? actorName,
     String? detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -198,6 +212,7 @@ class _NoticeImpl extends Notice {
          actorName: actorName,
          detail: detail,
          isRead: isRead,
+         canOpen: canOpen,
          createdAt: createdAt,
        );
 
@@ -215,6 +230,7 @@ class _NoticeImpl extends Notice {
     Object? actorName = _Undefined,
     Object? detail = _Undefined,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) {
     return Notice(
@@ -227,6 +243,7 @@ class _NoticeImpl extends Notice {
       actorName: actorName is String? ? actorName : this.actorName,
       detail: detail is String? ? detail : this.detail,
       isRead: isRead ?? this.isRead,
+      canOpen: canOpen ?? this.canOpen,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -277,6 +294,11 @@ class NoticeUpdateTable extends _is.UpdateTable<NoticeTable> {
     value,
   );
 
+  _is.ColumnValue<bool, bool> canOpen(bool value) => _is.ColumnValue(
+    table.canOpen,
+    value,
+  );
+
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
         table.createdAt,
@@ -321,6 +343,11 @@ class NoticeTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    canOpen = _is.ColumnBool(
+      'canOpen',
+      this,
+      hasDefault: true,
+    );
     createdAt = _is.ColumnDateTime(
       'createdAt',
       this,
@@ -351,6 +378,10 @@ class NoticeTable extends _is.Table<int?> {
 
   late final _is.ColumnBool isRead;
 
+  /// False for people who joined someone else's report: they hear about it but
+  /// may not open it.
+  late final _is.ColumnBool canOpen;
+
   late final _is.ColumnDateTime createdAt;
 
   @override
@@ -364,6 +395,7 @@ class NoticeTable extends _is.Table<int?> {
     actorName,
     detail,
     isRead,
+    canOpen,
     createdAt,
   ];
 }

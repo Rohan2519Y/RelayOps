@@ -29,6 +29,9 @@ incident:
   - createIncident:
   - listIncidents:
   - getIncident:
+  - listNearby:
+  - supportIncident:
+  - rateIncident:
   - addComment:
   - cancelIncident:
 member:

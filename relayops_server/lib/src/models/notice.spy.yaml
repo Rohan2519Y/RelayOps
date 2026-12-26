@@ -15,6 +15,9 @@ fields:
   ### The comment or the reason.
   detail: String?
   isRead: bool, default=false
+  ### False for people who joined someone else's report: they hear about it but
+  ### may not open it.
+  canOpen: bool, default=true
   createdAt: DateTime, default=now
 indexes:
   notice_member_idx:

@@ -19,6 +19,7 @@ values:
   - criticalReport
   - needsAssignment
   - toVerify
+  - repeatProblem
   ### To the admins and the assignee.
   - overdue
   ### To the reporter and the assignee, or the admins when there is none.

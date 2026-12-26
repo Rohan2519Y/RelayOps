@@ -34,6 +34,8 @@ abstract class Incident
     _ikduxsi0.IncidentStatus? status,
     this.duplicateOfId,
     int? duplicateCount,
+    int? supportCount,
+    this.rating,
     this.triageSource,
     required this.photoUrls,
     this.assignedMemberId,
@@ -48,6 +50,7 @@ abstract class Incident
   }) : priority = priority ?? _isecxwh3.Priority.medium,
        status = status ?? _ikduxsi0.IncidentStatus.reported,
        duplicateCount = duplicateCount ?? 0,
+       supportCount = supportCount ?? 0,
        needsManualAssignment = needsManualAssignment ?? false,
        sweeperRetryCount = sweeperRetryCount ?? 0,
        createdAt = createdAt ?? DateTime.now(),
@@ -68,6 +71,8 @@ abstract class Incident
     _ikduxsi0.IncidentStatus? status,
     int? duplicateOfId,
     int? duplicateCount,
+    int? supportCount,
+    int? rating,
     _i68t2ij0.TriageSource? triageSource,
     required List<String> photoUrls,
     int? assignedMemberId,
@@ -107,6 +112,8 @@ abstract class Incident
             ),
       duplicateOfId: jsonSerialization['duplicateOfId'] as int?,
       duplicateCount: jsonSerialization['duplicateCount'] as int?,
+      supportCount: jsonSerialization['supportCount'] as int?,
+      rating: jsonSerialization['rating'] as int?,
       triageSource: jsonSerialization['triageSource'] == null
           ? null
           : _i68t2ij0.TriageSource.fromJson(
@@ -176,6 +183,12 @@ abstract class Incident
 
   int duplicateCount;
 
+  /// People who tapped "Me too" instead of reporting it again.
+  int supportCount;
+
+  /// Stars from 1 to 5, given by the reporter once the work is verified.
+  int? rating;
+
   _i68t2ij0.TriageSource? triageSource;
 
   List<String> photoUrls;
@@ -223,6 +236,8 @@ abstract class Incident
     _ikduxsi0.IncidentStatus? status,
     int? duplicateOfId,
     int? duplicateCount,
+    int? supportCount,
+    int? rating,
     _i68t2ij0.TriageSource? triageSource,
     List<String>? photoUrls,
     int? assignedMemberId,
@@ -253,6 +268,8 @@ abstract class Incident
       'status': status.toJson(),
       if (duplicateOfId != null) 'duplicateOfId': duplicateOfId,
       'duplicateCount': duplicateCount,
+      'supportCount': supportCount,
+      if (rating != null) 'rating': rating,
       if (triageSource != null) 'triageSource': triageSource?.toJson(),
       'photoUrls': photoUrls.toJson(),
       if (assignedMemberId != null) 'assignedMemberId': assignedMemberId,
@@ -285,6 +302,8 @@ abstract class Incident
       'status': status.toJson(),
       if (duplicateOfId != null) 'duplicateOfId': duplicateOfId,
       'duplicateCount': duplicateCount,
+      'supportCount': supportCount,
+      if (rating != null) 'rating': rating,
       if (triageSource != null) 'triageSource': triageSource?.toJson(),
       'photoUrls': photoUrls.toJson(),
       if (assignedMemberId != null) 'assignedMemberId': assignedMemberId,
@@ -345,6 +364,8 @@ class _IncidentImpl extends Incident {
     _ikduxsi0.IncidentStatus? status,
     int? duplicateOfId,
     int? duplicateCount,
+    int? supportCount,
+    int? rating,
     _i68t2ij0.TriageSource? triageSource,
     required List<String> photoUrls,
     int? assignedMemberId,
@@ -371,6 +392,8 @@ class _IncidentImpl extends Incident {
          status: status,
          duplicateOfId: duplicateOfId,
          duplicateCount: duplicateCount,
+         supportCount: supportCount,
+         rating: rating,
          triageSource: triageSource,
          photoUrls: photoUrls,
          assignedMemberId: assignedMemberId,
@@ -403,6 +426,8 @@ class _IncidentImpl extends Incident {
     _ikduxsi0.IncidentStatus? status,
     Object? duplicateOfId = _Undefined,
     int? duplicateCount,
+    int? supportCount,
+    Object? rating = _Undefined,
     Object? triageSource = _Undefined,
     List<String>? photoUrls,
     Object? assignedMemberId = _Undefined,
@@ -431,6 +456,8 @@ class _IncidentImpl extends Incident {
       status: status ?? this.status,
       duplicateOfId: duplicateOfId is int? ? duplicateOfId : this.duplicateOfId,
       duplicateCount: duplicateCount ?? this.duplicateCount,
+      supportCount: supportCount ?? this.supportCount,
+      rating: rating is int? ? rating : this.rating,
       triageSource: triageSource is _i68t2ij0.TriageSource?
           ? triageSource
           : this.triageSource,
@@ -528,6 +555,16 @@ class IncidentUpdateTable extends _is.UpdateTable<IncidentTable> {
 
   _is.ColumnValue<int, int> duplicateCount(int value) => _is.ColumnValue(
     table.duplicateCount,
+    value,
+  );
+
+  _is.ColumnValue<int, int> supportCount(int value) => _is.ColumnValue(
+    table.supportCount,
+    value,
+  );
+
+  _is.ColumnValue<int, int> rating(int? value) => _is.ColumnValue(
+    table.rating,
     value,
   );
 
@@ -656,6 +693,15 @@ class IncidentTable extends _is.Table<int?> {
       this,
       hasDefault: true,
     );
+    supportCount = _is.ColumnInt(
+      'supportCount',
+      this,
+      hasDefault: true,
+    );
+    rating = _is.ColumnInt(
+      'rating',
+      this,
+    );
     triageSource = _is.ColumnEnum(
       'triageSource',
       this,
@@ -735,6 +781,12 @@ class IncidentTable extends _is.Table<int?> {
 
   late final _is.ColumnInt duplicateCount;
 
+  /// People who tapped "Me too" instead of reporting it again.
+  late final _is.ColumnInt supportCount;
+
+  /// Stars from 1 to 5, given by the reporter once the work is verified.
+  late final _is.ColumnInt rating;
+
   late final _is.ColumnEnum<_i68t2ij0.TriageSource> triageSource;
 
   late final _is.ColumnSerializable<List<String>> photoUrls;
@@ -777,6 +829,8 @@ class IncidentTable extends _is.Table<int?> {
     status,
     duplicateOfId,
     duplicateCount,
+    supportCount,
+    rating,
     triageSource,
     photoUrls,
     assignedMemberId,

@@ -85,6 +85,8 @@ class NoticesScreen extends ConsumerWidget {
                           key: ValueKey(notice.id),
                           onTap: () {
                             ref.read(provider.notifier).markRead(notice);
+                            // Someone who said "Me too" only hears about it.
+                            if (!notice.canOpen) return;
                             // Pushed, so that going back returns here.
                             context.push(
                               Routes.incident(workspaceId, notice.incidentId),
@@ -126,6 +128,7 @@ class NoticeCard extends StatelessWidget {
     NoticeType.needsAssignment => (Icons.person_search, AppColors.high),
     NoticeType.toVerify => (Icons.fact_check_outlined, AppColors.accentLight),
     NoticeType.overdue => (Icons.alarm, AppColors.critical),
+    NoticeType.repeatProblem => (Icons.repeat_rounded, AppColors.high),
     NoticeType.comment => (Icons.chat_bubble_outline, AppColors.accentLight),
   };
 
@@ -167,7 +170,9 @@ class NoticeCard extends StatelessWidget {
                   ),
                   if (notice.detail case final detail?)
                     Text(
-                      '“$detail”',
+                      notice.type == NoticeType.repeatProblem
+                          ? detail
+                          : '“$detail”',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall,

@@ -29,6 +29,7 @@ IncidentDetail detail(Incident incident) => IncidentDetail(
   canEditTriage: false,
   canUnmerge: false,
   canReopen: false,
+  canRate: false,
   canComment: true,
 );
 

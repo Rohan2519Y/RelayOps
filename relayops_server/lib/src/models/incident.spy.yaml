@@ -14,6 +14,10 @@ fields:
   status: IncidentStatus, default=reported
   duplicateOfId: int?
   duplicateCount: int, default=0
+  ### People who tapped "Me too" instead of reporting it again.
+  supportCount: int, default=0
+  ### Stars from 1 to 5, given by the reporter once the work is verified.
+  rating: int?
   triageSource: TriageSource?
   photoUrls: List<String>
   assignedMemberId: int?, relation(parent=workspace_member)

@@ -26,8 +26,10 @@ abstract class Notice
     this.actorName,
     this.detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) : isRead = isRead ?? false,
+       canOpen = canOpen ?? true,
        createdAt = createdAt ?? DateTime.now();
 
   factory Notice({
@@ -40,6 +42,7 @@ abstract class Notice
     String? actorName,
     String? detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) = _NoticeImpl;
 
@@ -58,6 +61,9 @@ abstract class Notice
       isRead: jsonSerialization['isRead'] == null
           ? null
           : _isc.BoolJsonExtension.fromJson(jsonSerialization['isRead']),
+      canOpen: jsonSerialization['canOpen'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['canOpen']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -90,6 +96,10 @@ abstract class Notice
 
   bool isRead;
 
+  /// False for people who joined someone else's report: they hear about it but
+  /// may not open it.
+  bool canOpen;
+
   DateTime createdAt;
 
   /// Returns a shallow copy of this [Notice]
@@ -105,6 +115,7 @@ abstract class Notice
     String? actorName,
     String? detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   });
   @override
@@ -120,6 +131,7 @@ abstract class Notice
       if (actorName != null) 'actorName': actorName,
       if (detail != null) 'detail': detail,
       'isRead': isRead,
+      'canOpen': canOpen,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -137,6 +149,7 @@ abstract class Notice
       if (actorName != null) 'actorName': actorName,
       if (detail != null) 'detail': detail,
       'isRead': isRead,
+      'canOpen': canOpen,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -160,6 +173,7 @@ class _NoticeImpl extends Notice {
     String? actorName,
     String? detail,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -171,6 +185,7 @@ class _NoticeImpl extends Notice {
          actorName: actorName,
          detail: detail,
          isRead: isRead,
+         canOpen: canOpen,
          createdAt: createdAt,
        );
 
@@ -188,6 +203,7 @@ class _NoticeImpl extends Notice {
     Object? actorName = _Undefined,
     Object? detail = _Undefined,
     bool? isRead,
+    bool? canOpen,
     DateTime? createdAt,
   }) {
     return Notice(
@@ -200,6 +216,7 @@ class _NoticeImpl extends Notice {
       actorName: actorName is String? ? actorName : this.actorName,
       detail: detail is String? ? detail : this.detail,
       isRead: isRead ?? this.isRead,
+      canOpen: canOpen ?? this.canOpen,
       createdAt: createdAt ?? this.createdAt,
     );
   }

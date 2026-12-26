@@ -293,3 +293,14 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] Clicked through in Chrome against a local server as admin and responder: both bells changed live, overdue filter, open a notification and go back, mark all as read
 - [x] Server tests 98, app tests 27, analyzers clean. Load test: one more statement per change, 200 reports in 0.88 to 1.0 s
 - [x] Deployed 26 December (rollout succeeded, live app file matches the build). Checked in Chrome on the live site as admin and responder: a new critical report changed the bell at the same moment the sender got their answer, and opened from the list; no browser errors. First visit 0.76 s (median of 4), next visits 0.34 s
+
+## Me too, stars and repeat problems (26 December)
+
+- [x] "Me too": open problems in the chosen zone under a new report, one tap to join, counted once per person; every third person raises the priority, never to critical; those who joined hear about progress but cannot open the report (tests)
+- [x] A notice about a merged report now opens the reader's own report; before, it pointed to one they may not see (test)
+- [x] Stars from the reporter once the work is verified, taken back when it is reopened; average in Analytics
+- [x] Repeat problem alert at the third report in 30 days of one category in one zone, then every fifth; list in Analytics
+- [x] Upgrade tried on a database made from the previous version's schema; it only adds columns and a table
+- [x] Clicked through in Chrome against a local server as reporter and admin: the admin saw a "Me too" and the raised priority after about 0.1 s, no browser errors
+- [x] Server tests 110, app tests 31, analyzers clean; load test run again
+- [ ] Deployed and checked on the live site

@@ -14,6 +14,7 @@
 import 'package:relayops_server/src/generated/candidate.dart' as _i4qhdm4t;
 import 'package:relayops_server/src/generated/incident.dart' as _ipuyf074;
 import 'package:relayops_server/src/generated/member_info.dart' as _ikyce5jp;
+import 'package:relayops_server/src/generated/nearby_problem.dart' as _i29e9f3p;
 import 'package:relayops_server/src/generated/notice.dart' as _i0o6bu8l;
 import 'package:relayops_server/src/generated/task_item.dart' as _iw162oxf;
 import 'package:relayops_server/src/generated/workspace_summary.dart'
@@ -37,9 +38,11 @@ import 'future_calls_generated_models/escalation_call_check_model.dart'
 import 'incident.dart' as _iy4wsyyx;
 import 'incident_detail.dart' as _i99u8ngz;
 import 'incident_status.dart' as _ikduxsi0;
+import 'incident_support.dart' as _iqykwj6u;
 import 'member_info.dart' as _i2slp771;
 import 'member_role.dart' as _insyygng;
 import 'named_count.dart' as _inpqfg19;
+import 'nearby_problem.dart' as _i8rz880f;
 import 'notice.dart' as _i8bpb14y;
 import 'notice_type.dart' as _inxiikba;
 import 'option.dart' as _i2sxqylm;
@@ -48,6 +51,7 @@ import 'priority.dart' as _isecxwh3;
 import 'rate_limit.dart' as _i0oz13fr;
 import 'relay_error_code.dart' as _irtukar9;
 import 'relay_exception.dart' as _i52vhygr;
+import 'repeat_problem.dart' as _iuppvzps;
 import 'skill_def.dart' as _ikqjz5j5;
 import 'task.dart' as _iwn6t6fs;
 import 'task_item.dart' as _ipfn5bj7;
@@ -74,9 +78,11 @@ export 'day_count.dart';
 export 'incident.dart';
 export 'incident_detail.dart';
 export 'incident_status.dart';
+export 'incident_support.dart';
 export 'member_info.dart';
 export 'member_role.dart';
 export 'named_count.dart';
+export 'nearby_problem.dart';
 export 'notice.dart';
 export 'notice_type.dart';
 export 'option.dart';
@@ -85,6 +91,7 @@ export 'priority.dart';
 export 'rate_limit.dart';
 export 'relay_error_code.dart';
 export 'relay_exception.dart';
+export 'repeat_problem.dart';
 export 'skill_def.dart';
 export 'task.dart';
 export 'task_item.dart';
@@ -126,9 +133,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iy4wsyyx.Incident>,
           _is.getType<_i99u8ngz.IncidentDetail>,
           _is.getType<_ikduxsi0.IncidentStatus>,
+          _is.getType<_iqykwj6u.IncidentSupport>,
           _is.getType<_i2slp771.MemberInfo>,
           _is.getType<_insyygng.MemberRole>,
           _is.getType<_inpqfg19.NamedCount>,
+          _is.getType<_i8rz880f.NearbyProblem>,
           _is.getType<_i8bpb14y.Notice>,
           _is.getType<_inxiikba.NoticeType>,
           _is.getType<_i2sxqylm.Option>,
@@ -137,6 +146,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i0oz13fr.RateLimit>,
           _is.getType<_irtukar9.RelayErrorCode>,
           _is.getType<_i52vhygr.RelayException>,
+          _is.getType<_iuppvzps.RepeatProblem>,
           _is.getType<_ikqjz5j5.SkillDef>,
           _is.getType<_iwn6t6fs.Task>,
           _is.getType<_ipfn5bj7.TaskItem>,
@@ -164,9 +174,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iy4wsyyx.Incident?>,
           _is.getType<_i99u8ngz.IncidentDetail?>,
           _is.getType<_ikduxsi0.IncidentStatus?>,
+          _is.getType<_iqykwj6u.IncidentSupport?>,
           _is.getType<_i2slp771.MemberInfo?>,
           _is.getType<_insyygng.MemberRole?>,
           _is.getType<_inpqfg19.NamedCount?>,
+          _is.getType<_i8rz880f.NearbyProblem?>,
           _is.getType<_i8bpb14y.Notice?>,
           _is.getType<_inxiikba.NoticeType?>,
           _is.getType<_i2sxqylm.Option?>,
@@ -175,6 +187,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i0oz13fr.RateLimit?>,
           _is.getType<_irtukar9.RelayErrorCode?>,
           _is.getType<_i52vhygr.RelayException?>,
+          _is.getType<_iuppvzps.RepeatProblem?>,
           _is.getType<_ikqjz5j5.SkillDef?>,
           _is.getType<_iwn6t6fs.Task?>,
           _is.getType<_ipfn5bj7.TaskItem?>,
@@ -192,6 +205,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ixcxr4o1.Zone?>,
           _is.getType<List<_iq2cjjdw.DayCount>>,
           _is.getType<List<_inpqfg19.NamedCount>>,
+          _is.getType<List<_iuppvzps.RepeatProblem>>,
           _is.getType<List<String>>,
           _is.getType<List<_ix34kgp9.TimelineEntry>>,
           _is.getType<List<_i8bpb14y.Notice>>,
@@ -208,6 +222,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_i4qhdm4t.Candidate>>,
           _is.getType<List<String>>,
           _is.getType<List<_ipuyf074.Incident>>,
+          _is.getType<List<_i29e9f3p.NearbyProblem>>,
           _is.getType<List<_ikyce5jp.MemberInfo>>,
           _is.getType<List<_i0o6bu8l.Notice>>,
           _is.getType<List<_iw162oxf.TaskItem>>,
@@ -231,9 +246,11 @@ class Protocol extends _is.DatabaseSerializationManager
           'Incident',
           'IncidentDetail',
           'IncidentStatus',
+          'IncidentSupport',
           'MemberInfo',
           'MemberRole',
           'NamedCount',
+          'NearbyProblem',
           'Notice',
           'NoticeType',
           'Option',
@@ -242,6 +259,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'RateLimit',
           'RelayErrorCode',
           'RelayException',
+          'RepeatProblem',
           'SkillDef',
           'Task',
           'TaskItem',
@@ -445,6 +463,19 @@ class Protocol extends _is.DatabaseSerializationManager
           isNullable: false,
           dartType: 'int',
           columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'supportCount',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+          columnDefault: '0',
+        ),
+        _isp.ColumnDefinition(
+          name: 'rating',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
         ),
         _isp.ColumnDefinition(
           name: 'triageSource',
@@ -685,6 +716,88 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'incident_support',
+      dartName: 'IncidentSupport',
+      schema: 'public',
+      module: 'relayops',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'workspaceId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'incidentId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'memberId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'incident_support_fk_0',
+          columns: ['workspaceId'],
+          referenceTable: 'workspace',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'incident_support_fk_1',
+          columns: ['incidentId'],
+          referenceTable: 'incident',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'incident_support_once_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'incidentId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'memberId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'notice',
       dartName: 'Notice',
       schema: 'public',
@@ -745,6 +858,13 @@ class Protocol extends _is.DatabaseSerializationManager
           isNullable: false,
           dartType: 'bool',
           columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'canOpen',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'true',
         ),
         _isp.ColumnDefinition(
           name: 'createdAt',
@@ -1637,6 +1757,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ikduxsi0.IncidentStatus) {
       return _ikduxsi0.IncidentStatus.fromJson(data) as T;
     }
+    if (t == _iqykwj6u.IncidentSupport) {
+      return _iqykwj6u.IncidentSupport.fromJson(data) as T;
+    }
     if (t == _i2slp771.MemberInfo) {
       return _i2slp771.MemberInfo.fromJson(data) as T;
     }
@@ -1645,6 +1768,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _inpqfg19.NamedCount) {
       return _inpqfg19.NamedCount.fromJson(data) as T;
+    }
+    if (t == _i8rz880f.NearbyProblem) {
+      return _i8rz880f.NearbyProblem.fromJson(data) as T;
     }
     if (t == _i8bpb14y.Notice) {
       return _i8bpb14y.Notice.fromJson(data) as T;
@@ -1669,6 +1795,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _i52vhygr.RelayException) {
       return _i52vhygr.RelayException.fromJson(data) as T;
+    }
+    if (t == _iuppvzps.RepeatProblem) {
+      return _iuppvzps.RepeatProblem.fromJson(data) as T;
     }
     if (t == _ikqjz5j5.SkillDef) {
       return _ikqjz5j5.SkillDef.fromJson(data) as T;
@@ -1758,6 +1887,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _ikduxsi0.IncidentStatus.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_iqykwj6u.IncidentSupport?>()) {
+      return (data != null ? _iqykwj6u.IncidentSupport.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_i2slp771.MemberInfo?>()) {
       return (data != null ? _i2slp771.MemberInfo.fromJson(data) : null) as T;
     }
@@ -1766,6 +1899,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_inpqfg19.NamedCount?>()) {
       return (data != null ? _inpqfg19.NamedCount.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i8rz880f.NearbyProblem?>()) {
+      return (data != null ? _i8rz880f.NearbyProblem.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_i8bpb14y.Notice?>()) {
       return (data != null ? _i8bpb14y.Notice.fromJson(data) : null) as T;
@@ -1791,6 +1928,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_i52vhygr.RelayException?>()) {
       return (data != null ? _i52vhygr.RelayException.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iuppvzps.RepeatProblem?>()) {
+      return (data != null ? _iuppvzps.RepeatProblem.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_ikqjz5j5.SkillDef?>()) {
@@ -1855,6 +1996,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_inpqfg19.NamedCount>) {
       return (data as List)
               .map((e) => deserialize<_inpqfg19.NamedCount>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iuppvzps.RepeatProblem>) {
+      return (data as List)
+              .map((e) => deserialize<_iuppvzps.RepeatProblem>(e))
               .toList()
           as T;
     }
@@ -1952,6 +2099,12 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<_i29e9f3p.NearbyProblem>) {
+      return (data as List)
+              .map((e) => deserialize<_i29e9f3p.NearbyProblem>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ikyce5jp.MemberInfo>) {
       return (data as List)
               .map((e) => deserialize<_ikyce5jp.MemberInfo>(e))
@@ -2003,9 +2156,11 @@ class Protocol extends _is.DatabaseSerializationManager
       _iy4wsyyx.Incident => 'Incident',
       _i99u8ngz.IncidentDetail => 'IncidentDetail',
       _ikduxsi0.IncidentStatus => 'IncidentStatus',
+      _iqykwj6u.IncidentSupport => 'IncidentSupport',
       _i2slp771.MemberInfo => 'MemberInfo',
       _insyygng.MemberRole => 'MemberRole',
       _inpqfg19.NamedCount => 'NamedCount',
+      _i8rz880f.NearbyProblem => 'NearbyProblem',
       _i8bpb14y.Notice => 'Notice',
       _inxiikba.NoticeType => 'NoticeType',
       _i2sxqylm.Option => 'Option',
@@ -2014,6 +2169,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _i0oz13fr.RateLimit => 'RateLimit',
       _irtukar9.RelayErrorCode => 'RelayErrorCode',
       _i52vhygr.RelayException => 'RelayException',
+      _iuppvzps.RepeatProblem => 'RepeatProblem',
       _ikqjz5j5.SkillDef => 'SkillDef',
       _iwn6t6fs.Task => 'Task',
       _ipfn5bj7.TaskItem => 'TaskItem',
@@ -2067,12 +2223,16 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'IncidentDetail';
       case _ikduxsi0.IncidentStatus():
         return 'IncidentStatus';
+      case _iqykwj6u.IncidentSupport():
+        return 'IncidentSupport';
       case _i2slp771.MemberInfo():
         return 'MemberInfo';
       case _insyygng.MemberRole():
         return 'MemberRole';
       case _inpqfg19.NamedCount():
         return 'NamedCount';
+      case _i8rz880f.NearbyProblem():
+        return 'NearbyProblem';
       case _i8bpb14y.Notice():
         return 'Notice';
       case _inxiikba.NoticeType():
@@ -2089,6 +2249,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RelayErrorCode';
       case _i52vhygr.RelayException():
         return 'RelayException';
+      case _iuppvzps.RepeatProblem():
+        return 'RepeatProblem';
       case _ikqjz5j5.SkillDef():
         return 'SkillDef';
       case _iwn6t6fs.Task():
@@ -2181,6 +2343,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'IncidentStatus') {
       return deserialize<_ikduxsi0.IncidentStatus>(data['data']);
     }
+    if (dataClassName == 'IncidentSupport') {
+      return deserialize<_iqykwj6u.IncidentSupport>(data['data']);
+    }
     if (dataClassName == 'MemberInfo') {
       return deserialize<_i2slp771.MemberInfo>(data['data']);
     }
@@ -2189,6 +2354,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'NamedCount') {
       return deserialize<_inpqfg19.NamedCount>(data['data']);
+    }
+    if (dataClassName == 'NearbyProblem') {
+      return deserialize<_i8rz880f.NearbyProblem>(data['data']);
     }
     if (dataClassName == 'Notice') {
       return deserialize<_i8bpb14y.Notice>(data['data']);
@@ -2213,6 +2381,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RelayException') {
       return deserialize<_i52vhygr.RelayException>(data['data']);
+    }
+    if (dataClassName == 'RepeatProblem') {
+      return deserialize<_iuppvzps.RepeatProblem>(data['data']);
     }
     if (dataClassName == 'SkillDef') {
       return deserialize<_ikqjz5j5.SkillDef>(data['data']);
@@ -2310,6 +2481,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _issw2w8j.Category.t;
       case _iy4wsyyx.Incident:
         return _iy4wsyyx.Incident.t;
+      case _iqykwj6u.IncidentSupport:
+        return _iqykwj6u.IncidentSupport.t;
       case _i8bpb14y.Notice:
         return _i8bpb14y.Notice.t;
       case _i0oz13fr.RateLimit:

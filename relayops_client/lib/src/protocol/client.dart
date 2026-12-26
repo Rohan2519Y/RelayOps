@@ -24,6 +24,7 @@ import 'package:relayops_client/src/protocol/incident_detail.dart' as _i1hnrg82;
 import 'package:relayops_client/src/protocol/incident_status.dart' as _iw9inrgz;
 import 'package:relayops_client/src/protocol/member_info.dart' as _i48s47e0;
 import 'package:relayops_client/src/protocol/member_role.dart' as _i819dkxw;
+import 'package:relayops_client/src/protocol/nearby_problem.dart' as _i1gkmhlh;
 import 'package:relayops_client/src/protocol/notice.dart' as _id26j3wj;
 import 'package:relayops_client/src/protocol/photo_upload.dart' as _iv2slskn;
 import 'package:relayops_client/src/protocol/priority.dart' as _i1g77z95;
@@ -525,6 +526,49 @@ class EndpointIncident extends _isc.EndpointRef {
     {
       'workspaceId': workspaceId,
       'incidentId': incidentId,
+    },
+  );
+
+  /// Open problems in [zoneName] that others reported, so that someone with the
+  /// same one can join it (see [supportIncident]). Any member may ask, and gets
+  /// the title and progress but not the text, the photos or the people.
+  _ida.Future<List<_i1gkmhlh.NearbyProblem>> listNearby(
+    int workspaceId,
+    String zoneName,
+  ) => caller.callServerEndpoint<List<_i1gkmhlh.NearbyProblem>>(
+    'incident',
+    'listNearby',
+    {
+      'workspaceId': workspaceId,
+      'zoneName': zoneName,
+    },
+  );
+
+  /// "Me too". Returns how many people have the problem now.
+  _ida.Future<int> supportIncident(
+    int workspaceId,
+    int incidentId,
+  ) => caller.callServerEndpoint<int>(
+    'incident',
+    'supportIncident',
+    {
+      'workspaceId': workspaceId,
+      'incidentId': incidentId,
+    },
+  );
+
+  /// The reporter's stars for the work, from 1 to 5. They can change them.
+  _ida.Future<void> rateIncident(
+    int workspaceId,
+    int incidentId,
+    int stars,
+  ) => caller.callServerEndpoint<void>(
+    'incident',
+    'rateIncident',
+    {
+      'workspaceId': workspaceId,
+      'incidentId': incidentId,
+      'stars': stars,
     },
   );
 

@@ -821,6 +821,87 @@ class Endpoints extends _is.EndpointDispatch {
                     params['incidentId'],
                   ),
         ),
+        'listNearby': _is.MethodConnector(
+          name: 'listNearby',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'zoneName': _is.ParameterDescription(
+              name: 'zoneName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['incident'] as _idvfe0v9.IncidentEndpoint)
+                  .listNearby(
+                    session,
+                    params['workspaceId'],
+                    params['zoneName'],
+                  ),
+        ),
+        'supportIncident': _is.MethodConnector(
+          name: 'supportIncident',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'incidentId': _is.ParameterDescription(
+              name: 'incidentId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['incident'] as _idvfe0v9.IncidentEndpoint)
+                  .supportIncident(
+                    session,
+                    params['workspaceId'],
+                    params['incidentId'],
+                  ),
+        ),
+        'rateIncident': _is.MethodConnector(
+          name: 'rateIncident',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'incidentId': _is.ParameterDescription(
+              name: 'incidentId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'stars': _is.ParameterDescription(
+              name: 'stars',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['incident'] as _idvfe0v9.IncidentEndpoint)
+                  .rateIncident(
+                    session,
+                    params['workspaceId'],
+                    params['incidentId'],
+                    params['stars'],
+                  ),
+        ),
         'addComment': _is.MethodConnector(
           name: 'addComment',
           params: {

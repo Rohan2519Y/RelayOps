@@ -30,6 +30,7 @@ import 'package:relayops_server/src/generated/incident_status.dart'
     as _iaj0i7d2;
 import 'package:relayops_server/src/generated/member_info.dart' as _ikyce5jp;
 import 'package:relayops_server/src/generated/member_role.dart' as _ijmjrfon;
+import 'package:relayops_server/src/generated/nearby_problem.dart' as _i29e9f3p;
 import 'package:relayops_server/src/generated/notice.dart' as _i0o6bu8l;
 import 'package:relayops_server/src/generated/photo_upload.dart' as _i918jwqg;
 import 'package:relayops_server/src/generated/priority.dart' as _ij4sklu5;
@@ -1209,6 +1210,113 @@ class _IncidentEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_ic4jtbma.IncidentDetail>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_i29e9f3p.NearbyProblem>> listNearby(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+    String zoneName,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'incident',
+            method: 'listNearby',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'incident',
+          methodName: 'listNearby',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'zoneName': zoneName,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i29e9f3p.NearbyProblem>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<int> supportIncident(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+    int incidentId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'incident',
+            method: 'supportIncident',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'incident',
+          methodName: 'supportIncident',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'incidentId': incidentId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<int>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> rateIncident(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+    int incidentId,
+    int stars,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'incident',
+            method: 'rateIncident',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'incident',
+          methodName: 'rateIncident',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'incidentId': incidentId,
+            'stars': stars,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

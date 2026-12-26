@@ -37,6 +37,7 @@ abstract class IncidentDetail
     required this.canEditTriage,
     required this.canUnmerge,
     required this.canReopen,
+    required this.canRate,
     required this.canComment,
   });
 
@@ -57,6 +58,7 @@ abstract class IncidentDetail
     required bool canEditTriage,
     required bool canUnmerge,
     required bool canReopen,
+    required bool canRate,
     required bool canComment,
   }) = _IncidentDetailImpl;
 
@@ -106,6 +108,7 @@ abstract class IncidentDetail
       canReopen: _isc.BoolJsonExtension.fromJson(
         jsonSerialization['canReopen'],
       ),
+      canRate: _isc.BoolJsonExtension.fromJson(jsonSerialization['canRate']),
       canComment: _isc.BoolJsonExtension.fromJson(
         jsonSerialization['canComment'],
       ),
@@ -149,6 +152,9 @@ abstract class IncidentDetail
 
   bool canReopen;
 
+  /// The reporter may say how well it was fixed, once it is verified.
+  bool canRate;
+
   /// Anyone who can see the incident may comment.
   bool canComment;
 
@@ -172,6 +178,7 @@ abstract class IncidentDetail
     bool? canEditTriage,
     bool? canUnmerge,
     bool? canReopen,
+    bool? canRate,
     bool? canComment,
   });
   @override
@@ -194,6 +201,7 @@ abstract class IncidentDetail
       'canEditTriage': canEditTriage,
       'canUnmerge': canUnmerge,
       'canReopen': canReopen,
+      'canRate': canRate,
       'canComment': canComment,
     };
   }
@@ -218,6 +226,7 @@ abstract class IncidentDetail
       'canEditTriage': canEditTriage,
       'canUnmerge': canUnmerge,
       'canReopen': canReopen,
+      'canRate': canRate,
       'canComment': canComment,
     };
   }
@@ -253,6 +262,7 @@ class _IncidentDetailImpl extends IncidentDetail {
     required bool canEditTriage,
     required bool canUnmerge,
     required bool canReopen,
+    required bool canRate,
     required bool canComment,
   }) : super._(
          incident: incident,
@@ -271,6 +281,7 @@ class _IncidentDetailImpl extends IncidentDetail {
          canEditTriage: canEditTriage,
          canUnmerge: canUnmerge,
          canReopen: canReopen,
+         canRate: canRate,
          canComment: canComment,
        );
 
@@ -295,6 +306,7 @@ class _IncidentDetailImpl extends IncidentDetail {
     bool? canEditTriage,
     bool? canUnmerge,
     bool? canReopen,
+    bool? canRate,
     bool? canComment,
   }) {
     return IncidentDetail(
@@ -318,6 +330,7 @@ class _IncidentDetailImpl extends IncidentDetail {
       canEditTriage: canEditTriage ?? this.canEditTriage,
       canUnmerge: canUnmerge ?? this.canUnmerge,
       canReopen: canReopen ?? this.canReopen,
+      canRate: canRate ?? this.canRate,
       canComment: canComment ?? this.canComment,
     );
   }

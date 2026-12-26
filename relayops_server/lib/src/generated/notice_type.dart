@@ -33,6 +33,7 @@ enum NoticeType implements _is.SerializableModel {
   criticalReport,
   needsAssignment,
   toVerify,
+  repeatProblem,
 
   /// To the admins and the assignee.
   overdue,
@@ -70,6 +71,8 @@ enum NoticeType implements _is.SerializableModel {
         return NoticeType.needsAssignment;
       case 'toVerify':
         return NoticeType.toVerify;
+      case 'repeatProblem':
+        return NoticeType.repeatProblem;
       case 'overdue':
         return NoticeType.overdue;
       case 'comment':

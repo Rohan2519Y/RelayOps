@@ -14,6 +14,7 @@ import 'package:relayops_server/src/generated/protocol.dart' as _iw1xzc72;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'day_count.dart' as _iq2cjjdw;
 import 'named_count.dart' as _inpqfg19;
+import 'repeat_problem.dart' as _iuppvzps;
 
 /// The last days of activity in a workspace, for the admin analytics screen.
 abstract class AnalyticsSummary
@@ -26,6 +27,9 @@ abstract class AnalyticsSummary
     required this.reported,
     required this.resolved,
     this.averageResolveSeconds,
+    this.averageRating,
+    required this.ratings,
+    required this.repeats,
   });
 
   factory AnalyticsSummary({
@@ -36,6 +40,9 @@ abstract class AnalyticsSummary
     required int reported,
     required int resolved,
     int? averageResolveSeconds,
+    double? averageRating,
+    required int ratings,
+    required List<_iuppvzps.RepeatProblem> repeats,
   }) = _AnalyticsSummaryImpl;
 
   factory AnalyticsSummary.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -55,6 +62,11 @@ abstract class AnalyticsSummary
       reported: jsonSerialization['reported'] as int,
       resolved: jsonSerialization['resolved'] as int,
       averageResolveSeconds: jsonSerialization['averageResolveSeconds'] as int?,
+      averageRating: (jsonSerialization['averageRating'] as num?)?.toDouble(),
+      ratings: jsonSerialization['ratings'] as int,
+      repeats: _iw1xzc72.Protocol().deserialize<List<_iuppvzps.RepeatProblem>>(
+        jsonSerialization['repeats'],
+      ),
     );
   }
 
@@ -77,6 +89,14 @@ abstract class AnalyticsSummary
   /// Null until there is something to average.
   int? averageResolveSeconds;
 
+  /// Average stars of the reports resolved in these days, and how many have any.
+  double? averageRating;
+
+  int ratings;
+
+  /// Problems that keep coming back, over the last 30 days.
+  List<_iuppvzps.RepeatProblem> repeats;
+
   /// Returns a shallow copy of this [AnalyticsSummary]
   /// with some or all fields replaced by the given arguments.
   @_is.useResult
@@ -88,6 +108,9 @@ abstract class AnalyticsSummary
     int? reported,
     int? resolved,
     int? averageResolveSeconds,
+    double? averageRating,
+    int? ratings,
+    List<_iuppvzps.RepeatProblem>? repeats,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -101,6 +124,9 @@ abstract class AnalyticsSummary
       'resolved': resolved,
       if (averageResolveSeconds != null)
         'averageResolveSeconds': averageResolveSeconds,
+      if (averageRating != null) 'averageRating': averageRating,
+      'ratings': ratings,
+      'repeats': repeats.toJson(valueToJson: (v) => v.toJson()),
     };
   }
 
@@ -120,6 +146,9 @@ abstract class AnalyticsSummary
       'resolved': resolved,
       if (averageResolveSeconds != null)
         'averageResolveSeconds': averageResolveSeconds,
+      if (averageRating != null) 'averageRating': averageRating,
+      'ratings': ratings,
+      'repeats': repeats.toJson(valueToJson: (v) => v.toJsonForProtocol()),
     };
   }
 
@@ -140,6 +169,9 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
     required int reported,
     required int resolved,
     int? averageResolveSeconds,
+    double? averageRating,
+    required int ratings,
+    required List<_iuppvzps.RepeatProblem> repeats,
   }) : super._(
          days: days,
          categories: categories,
@@ -148,6 +180,9 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
          reported: reported,
          resolved: resolved,
          averageResolveSeconds: averageResolveSeconds,
+         averageRating: averageRating,
+         ratings: ratings,
+         repeats: repeats,
        );
 
   /// Returns a shallow copy of this [AnalyticsSummary]
@@ -162,6 +197,9 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
     int? reported,
     int? resolved,
     Object? averageResolveSeconds = _Undefined,
+    Object? averageRating = _Undefined,
+    int? ratings,
+    List<_iuppvzps.RepeatProblem>? repeats,
   }) {
     return AnalyticsSummary(
       days: days ?? this.days.map((e0) => e0.copyWith()).toList(),
@@ -175,6 +213,11 @@ class _AnalyticsSummaryImpl extends AnalyticsSummary {
       averageResolveSeconds: averageResolveSeconds is int?
           ? averageResolveSeconds
           : this.averageResolveSeconds,
+      averageRating: averageRating is double?
+          ? averageRating
+          : this.averageRating,
+      ratings: ratings ?? this.ratings,
+      repeats: repeats ?? this.repeats.map((e0) => e0.copyWith()).toList(),
     );
   }
 }

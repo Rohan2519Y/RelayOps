@@ -1,0 +1,14 @@
+### Someone who has the same problem as a report and tapped "Me too".
+class: IncidentSupport
+serverOnly: true
+table: incident_support
+fields:
+  workspaceId: int, relation(parent=workspace, onDelete=Cascade)
+  incidentId: int, relation(parent=incident, onDelete=Cascade)
+  ### Not a foreign key, for the same reason as in Notice.
+  memberId: int
+  createdAt: DateTime, default=now
+indexes:
+  incident_support_once_idx:
+    fields: incidentId, memberId
+    unique: true

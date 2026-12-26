@@ -70,7 +70,7 @@ abstract final class Strings {
   );
   static const homeDuplicates = (
     'One problem, one report',
-    'Repeats are merged, and everyone who reported it is kept informed.',
+    'Others tap “Me too”, repeats are merged, and all are kept informed.',
   );
   static const homeLive = (
     'Live for everyone',
@@ -218,6 +218,32 @@ abstract final class Strings {
 
   static const needsAssignment = 'Needs manual assignment';
   static const duplicate = 'Duplicate';
+  static const nearbyTitle = 'Is it one of these?';
+  static const nearbyHint =
+      'If so, tap “Me too” instead of reporting it again.';
+  static const meToo = 'Me too';
+  static const joinedHint = 'Added. We will tell you when it is fixed.';
+  static String peopleAffected(int count) =>
+      '$count ${count == 1 ? 'person' : 'people'} affected';
+  static String alsoAffected(int count) => '$count more affected';
+
+  static const rateTitle = 'How well was it fixed?';
+  static const ratedThanks = 'Thanks. You can still change it.';
+  static const reporterRating = 'Rating by the reporter';
+  static String starCount(int stars) =>
+      '$stars ${stars == 1 ? 'star' : 'stars'}';
+  static String ratedOutOf(num stars) => 'Rated $stars out of 5';
+  static const averageRating = 'Average rating';
+  static String fromRatings(int count) =>
+      'From $count ${count == 1 ? 'rating' : 'ratings'}';
+
+  static const repeatsTitle = 'Keeps coming back';
+  static const repeatsHint =
+      'Same kind of problem, same place, last 30 days. Look for the cause.';
+  static String categoryIn(String category, String zone) =>
+      '$category in $zone';
+  static String times(int count) => '$count times';
+
   static const alreadyReported = 'Already reported and being handled.';
   static const unmerge = 'Not a duplicate';
   static const assignee = 'Assigned to';
@@ -299,6 +325,7 @@ abstract final class Strings {
       'criticalReport' => 'New critical report',
       'needsAssignment' => 'Please choose someone for this report',
       'toVerify' => '$by finished. Ready to check',
+      'repeatProblem' => 'This problem keeps coming back',
       'overdue' => 'This report is past its target time',
       'comment' => '$by commented',
       _ => 'Something changed',

@@ -11,6 +11,7 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/stars.dart';
 import '../../widgets/states.dart';
 import '../workspace/data_providers.dart';
 import '../workspace/workspace_providers.dart';
@@ -104,6 +105,23 @@ class _Body extends ConsumerWidget {
             ),
           ],
         ),
+        if (summary.repeats.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          RepeatsCard([
+            for (final r in summary.repeats)
+              (
+                name: Strings.categoryIn(
+                  labels[r.categoryKey] ?? Strings.keyLabel(r.categoryKey),
+                  r.zoneName,
+                ),
+                count: r.count,
+              ),
+          ]),
+        ],
+        if (summary.averageRating case final rating?) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _RatingSummary(rating, summary.ratings),
+        ],
         const SizedBox(height: AppSpacing.lg),
         AppCard(
           child: Padding(
@@ -161,6 +179,98 @@ class _Body extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.xl),
       ],
+    );
+  }
+}
+
+/// Problems worth fixing at the cause.
+class RepeatsCard extends StatelessWidget {
+  const RepeatsCard(this.rows, {super.key});
+
+  final List<({String name, int count})> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.sm,
+          children: [
+            Text(Strings.repeatsTitle, style: theme.textTheme.titleMedium),
+            Text(
+              Strings.repeatsHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+            for (final row in rows)
+              Row(
+                spacing: AppSpacing.md,
+                children: [
+                  const Icon(
+                    Icons.repeat_rounded,
+                    size: 20,
+                    color: AppColors.high,
+                  ),
+                  Expanded(
+                    child: Text(row.name, style: theme.textTheme.bodyMedium),
+                  ),
+                  Text(
+                    Strings.times(row.count),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RatingSummary extends StatelessWidget {
+  const _RatingSummary(this.average, this.count);
+
+  final double average;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          spacing: AppSpacing.md,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    Strings.averageRating,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  Text(
+                    Strings.fromRatings(count),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              average.toStringAsFixed(1),
+              style: theme.textTheme.titleLarge,
+            ),
+            ExcludeSemantics(child: Stars(average)),
+          ],
+        ),
+      ),
     );
   }
 }

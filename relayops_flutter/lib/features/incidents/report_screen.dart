@@ -13,6 +13,7 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../widgets/states.dart';
 import 'incident_providers.dart';
+import 'nearby_problems.dart';
 import 'photos.dart';
 
 const _maxPhotos = 3;
@@ -120,9 +121,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   for (final zone in zones)
                     DropdownMenuItem(value: zone, child: Text(zone)),
                 ],
-                onChanged: (value) => _zone = value,
+                onChanged: (value) => setState(() => _zone = value),
                 validator: (value) => value == null ? Strings.zoneError : null,
               ),
+              if (_zone case final zone?)
+                NearbyProblems(workspaceId: widget.workspaceId, zone: zone),
               const SizedBox(height: AppSpacing.lg),
               Wrap(
                 spacing: AppSpacing.md,

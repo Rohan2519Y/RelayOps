@@ -34,7 +34,10 @@ Good flow to show: sign in as Reporter on one device and Admin on another, send 
 6. **Resolve** with a proof photo and a note, then the admin **verifies** or sends it back. Admins can also **reopen** a verified or cancelled report.
 7. **Watch the time**: each priority has a target time (critical 1 hour, high 4, medium 24, low 72). Cards show the time left or how late a report is, the dashboard counts and filters the overdue ones, and the server tells the admins and the assignee once when a report passes its target.
 8. **Notify**: a bell with a live unread count. Responders hear about new tasks, reporters (also those whose report was merged) about each step, admins about critical, overdue and finished work. Nobody is told about what they did themselves.
-9. **Follow live**: counters, lists and the timeline update over a WebSocket stream, limited by role.
+9. **"Me too"**: choosing a zone for a new report shows the open problems there. One tap joins one instead of reporting it again. Every third person raises the priority a step (never to critical), and everyone who joined hears when it is fixed. They see the title and progress, not the text, photos or people.
+10. **Rate the work**: once a report is verified, its reporter gives it 1 to 5 stars. The average is on the Analytics tab.
+11. **Spot repeats**: when the same kind of problem is reported a third time in one zone within 30 days, the admins are told to look for the cause. Analytics lists these.
+12. **Follow live**: counters, lists and the timeline update over a WebSocket stream, limited by role.
 
 Also: search and sort, comments in the timeline, analytics for admins, a **kanban board** for admins (switch with List / Board on the dashboard), an offline banner, a wide layout with a side rail for tablets and the web.
 
@@ -108,7 +111,7 @@ Every status change goes through one state machine (`incident_state_machine.dart
 | Web server and middleware                     | Serves the Flutter web build with a gzip middleware (3.7 MB to 1.1 MB)                                         |
 | Serverpod Cloud (`scloud`)                    | Deployment, logs, variables                                                                                    |
 | Server cache (`session.caches.local`)         | Member rows (15 s) and workspace rules (10 min), cleared on every instance when they change                     |
-| Testing tools (`withServerpod`)               | 98 integration tests against a real database, plus an opt-in load test, a Redis test and a two-server check     |
+| Testing tools (`withServerpod`)               | 110 tests, most of them against a real database, plus an opt-in load test, a Redis test and a two-server check     |
 
 ## Performance choices
 

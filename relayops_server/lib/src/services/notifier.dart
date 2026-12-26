@@ -15,8 +15,11 @@ class Notifier {
 
   static const _maxDetail = 200;
 
-  /// Tells [members], with [admins] every admin, and with [alsoMerged] those
-  /// whose report was merged into this one. Never the person who did it.
+  /// Tells [members], with [admins] every admin, with [alsoMerged] those whose
+  /// report was merged into this one, and with [supporters] those who said "Me
+  /// too". Never the person who did it. Only the first two and admins may open
+  /// this report: a merged reporter is sent to their own, and a supporter's
+  /// notice opens nothing.
   static Future<void> tell(
     Session session,
     Incident incident,
@@ -26,25 +29,38 @@ class Notifier {
     Set<int> members = const {},
     bool admins = false,
     bool alsoMerged = false,
+    bool supporters = false,
     int? actorMemberId,
     String? detail,
   }) async {
     final rows = await session.db.unsafeQuery(
       '''
       INSERT INTO notice ("workspaceId", "memberId", "incidentId", type, title,
-                          "actorName", detail, "isRead", "createdAt")
-      SELECT m."workspaceId", m.id, @incident, @type, @title,
+                          "actorName", detail, "isRead", "canOpen", "createdAt")
+      SELECT m."workspaceId", m.id,
+             CASE WHEN m.id = ANY(@members) OR m.role = 'admin' THEN @incident
+                  ELSE coalesce(own.id, @incident) END,
+             @type, @title,
              (SELECT a."displayName" FROM workspace_member a WHERE a.id = @actor),
-             @detail, false, @now
+             @detail, false,
+             m.id = ANY(@members) OR m.role = 'admin' OR own.id IS NOT NULL,
+             @now
       FROM workspace_member m
+      LEFT JOIN (
+        SELECT "reporterMemberId" AS member, min(id) AS id FROM incident
+        WHERE @merged AND "workspaceId" = @workspace
+          AND "duplicateOfId" = @incident
+        GROUP BY 1
+      ) own ON own.member = m.id
       WHERE m."workspaceId" = @workspace
         AND m.id IS DISTINCT FROM @actor
         AND (m.id = ANY(@members)
           OR (@admins AND m.role = 'admin')
-          OR (@merged AND m.id IN (
-            SELECT "reporterMemberId" FROM incident
-            WHERE "workspaceId" = @workspace AND "duplicateOfId" = @incident)))
-      RETURNING id, "memberId", "actorName"
+          OR own.id IS NOT NULL
+          OR (@supporters AND m.id IN (
+            SELECT "memberId" FROM incident_support
+            WHERE "incidentId" = @incident)))
+      RETURNING id, "memberId", "incidentId", "actorName", "canOpen"
       ''',
       parameters: QueryParameters.named({
         'workspace': incident.workspaceId,
@@ -56,6 +72,7 @@ class Notifier {
         'members': members.toList(),
         'admins': admins,
         'merged': alsoMerged,
+        'supporters': supporters,
         'now': DateTime.now().toUtc(),
       }),
       transaction: transaction,
@@ -72,10 +89,11 @@ class Notifier {
                 id: saved['id'] as int,
                 workspaceId: incident.workspaceId,
                 memberId: saved['memberId'] as int,
-                incidentId: incident.id!,
+                incidentId: saved['incidentId'] as int,
                 type: type,
                 title: incident.title,
                 actorName: saved['actorName'] as String?,
+                canOpen: saved['canOpen'] as bool,
                 detail: _short(detail),
               ),
         ],
@@ -105,6 +123,7 @@ class Notifier {
       Set<int> members = const {},
       bool admins = false,
       bool alsoMerged = false,
+      bool? supporters,
       String? detail,
     }) => tell(
       session,
@@ -113,6 +132,7 @@ class Notifier {
       members: members,
       admins: admins,
       alsoMerged: alsoMerged,
+      supporters: supporters ?? alsoMerged,
       detail: detail,
       actorMemberId: actorMemberId,
       transaction: transaction,
@@ -162,7 +182,12 @@ class Notifier {
           detail: written(),
         );
       case 'cancelled':
-        await send(NoticeType.reportCancelled, members: reporter);
+        // Reports merged into this one go on by themselves.
+        await send(
+          NoticeType.reportCancelled,
+          members: reporter,
+          supporters: true,
+        );
         if (affected.isNotEmpty) {
           await send(NoticeType.taskCancelled, members: affected);
         }

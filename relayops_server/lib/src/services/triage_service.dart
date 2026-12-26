@@ -5,6 +5,7 @@ import 'duplicate_rules.dart';
 import 'event_bus.dart';
 import 'incident_state_machine.dart';
 import 'notifier.dart';
+import 'repeats.dart';
 import 'targets.dart';
 import 'server_cache.dart';
 import 'triage_rules.dart';
@@ -59,6 +60,7 @@ class TriageService {
         events,
       );
       await _tellIfCritical(session, sorted, transaction, events);
+      await Repeats.check(session, sorted, transaction, events);
       return sorted;
     });
   }
@@ -129,6 +131,7 @@ class TriageService {
         ..add(EventBus.about('incident_triaged', saved));
       final sorted = await _mergeDuplicate(session, saved, transaction, events);
       await _tellIfCritical(session, sorted, transaction, events);
+      await Repeats.check(session, sorted, transaction, events);
       return sorted;
     });
   }

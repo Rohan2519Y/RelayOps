@@ -22,5 +22,7 @@ fields:
   canEditTriage: bool
   canUnmerge: bool
   canReopen: bool
+  ### The reporter may say how well it was fixed, once it is verified.
+  canRate: bool
   ### Anyone who can see the incident may comment.
   canComment: bool

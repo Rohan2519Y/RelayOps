@@ -18,6 +18,7 @@ import '../../widgets/cards.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/due_label.dart';
 import '../../widgets/pills.dart';
+import '../../widgets/stars.dart';
 import '../../widgets/states.dart';
 import '../dashboard/admin_sheets.dart';
 import '../live/live_badge.dart';
@@ -341,6 +342,22 @@ class _DetailState extends ConsumerState<_Detail> {
     container.invalidate(incidentProvider(key));
   }
 
+  /// The stars change at once and go back if the server refuses.
+  void _rate(int stars) {
+    final key = widget.incidentKey;
+    unawaited(
+      _change(
+        () => client.incident.rateIncident(
+          key.workspaceId,
+          key.incidentId,
+          stars,
+        ),
+        patch: (detail) =>
+            detail.copyWith(incident: detail.incident.copyWith(rating: stars)),
+      ),
+    );
+  }
+
   Future<void> _assign() async {
     final key = widget.incidentKey;
     final memberId = await pickResponder(context, key);
@@ -431,6 +448,12 @@ class _DetailState extends ConsumerState<_Detail> {
             StatusPill(incident.status),
             if (incident.triageSource != null) PriorityPill(incident.priority),
             DueLabel(incident, withResult: true),
+            if (incident.supportCount > 0)
+              Pill(
+                icon: Icons.group_outlined,
+                label: Strings.alsoAffected(incident.supportCount),
+                color: AppColors.accentLight,
+              ),
           ],
         ),
         if (incident.duplicateOfId != null) ...[
@@ -455,6 +478,10 @@ class _DetailState extends ConsumerState<_Detail> {
             color: AppColors.critical,
             title: Strings.needsAssignment,
           ),
+        ],
+        if (detail.canRate || incident.rating != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          RatingCard(incident.rating, onRate: detail.canRate ? _rate : null),
         ],
         if (detail.isAssignee && detail.task != null) ...[
           const SizedBox(height: AppSpacing.md),
@@ -614,6 +641,39 @@ class _DetailState extends ConsumerState<_Detail> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The reporter's stars for the work. Only they can change them.
+class RatingCard extends StatelessWidget {
+  const RatingCard(this.rating, {super.key, this.onRate});
+
+  final int? rating;
+  final ValueChanged<int>? onRate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.xs,
+        children: [
+          Text(
+            onRate == null ? Strings.reporterRating : Strings.rateTitle,
+            style: theme.textTheme.titleMedium,
+          ),
+          Stars(rating ?? 0, onRate: onRate, size: onRate == null ? 22 : 30),
+          if (onRate != null && rating != null)
+            Text(
+              Strings.ratedThanks,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

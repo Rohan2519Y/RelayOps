@@ -71,6 +71,12 @@ class IncidentCard extends StatelessWidget {
                   label: Strings.reportedAgain(incident.duplicateCount),
                   color: AppColors.accentLight,
                 ),
+              if (incident.supportCount > 0)
+                Pill(
+                  icon: Icons.group_outlined,
+                  label: Strings.alsoAffected(incident.supportCount),
+                  color: AppColors.accentLight,
+                ),
               if (incident.needsManualAssignment &&
                   incident.status == IncidentStatus.triaged)
                 const Pill(

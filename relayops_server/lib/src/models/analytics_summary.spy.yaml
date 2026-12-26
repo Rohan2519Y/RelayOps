@@ -13,3 +13,8 @@ fields:
   resolved: int
   ### Null until there is something to average.
   averageResolveSeconds: int?
+  ### Average stars of the reports resolved in these days, and how many have any.
+  averageRating: double?
+  ratings: int
+  ### Problems that keep coming back, over the last 30 days.
+  repeats: List<RepeatProblem>

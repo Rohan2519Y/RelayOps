@@ -7,6 +7,7 @@ import '../services/server_cache.dart';
 import '../services/incident_access.dart';
 import '../services/incident_state_machine.dart';
 import '../services/notifier.dart';
+import '../services/support_service.dart';
 import '../services/targets.dart';
 import '../services/task_service.dart';
 import '../services/triage_service.dart';
@@ -23,6 +24,12 @@ class IncidentEndpoint extends Endpoint {
 
   static const _commentLimiter = AttemptLimiter(
     'comment',
+    limit: 20,
+    window: Duration(minutes: 1),
+  );
+
+  static const _supportLimiter = AttemptLimiter(
+    'support',
     limit: 20,
     window: Duration(minutes: 1),
   );
@@ -287,12 +294,88 @@ class IncidentEndpoint extends Endpoint {
           isAdmin &&
           (incident.status == IncidentStatus.verified ||
               incident.status == IncidentStatus.cancelled),
+      canRate:
+          incident.reporterMemberId == member.id &&
+          incident.status == IncidentStatus.verified,
       canComment: true,
       canUnmerge:
           isAdmin &&
           incident.duplicateOfId != null &&
           incident.status == IncidentStatus.triaged,
     );
+  }
+
+  /// Open problems in [zoneName] that others reported, so that someone with the
+  /// same one can join it (see [supportIncident]). Any member may ask, and gets
+  /// the title and progress but not the text, the photos or the people.
+  Future<List<NearbyProblem>> listNearby(
+    Session session,
+    int workspaceId,
+    String zoneName,
+  ) async {
+    final member = await WorkspaceGuard.requireMember(session, workspaceId);
+    return SupportService.nearby(session, member, zoneName);
+  }
+
+  /// "Me too". Returns how many people have the problem now.
+  Future<int> supportIncident(
+    Session session,
+    int workspaceId,
+    int incidentId,
+  ) async {
+    final member = await WorkspaceGuard.requireMember(session, workspaceId);
+    await _supportLimiter.acquire(session, member.authUserId.toString());
+    return SupportService.join(session, member, incidentId);
+  }
+
+  /// The reporter's stars for the work, from 1 to 5. They can change them.
+  Future<void> rateIncident(
+    Session session,
+    int workspaceId,
+    int incidentId,
+    int stars,
+  ) async {
+    final member = await WorkspaceGuard.requireMember(session, workspaceId);
+    if (stars < 1 || stars > 5) {
+      throw RelayException(
+        code: RelayErrorCode.invalidInput,
+        message: 'Choose 1 to 5 stars.',
+      );
+    }
+    await _commentLimiter.acquire(session, member.authUserId.toString());
+    await EventBus.transaction(session, (transaction, events) async {
+      final incident = await lockIncident(
+        session,
+        workspaceId,
+        incidentId,
+        transaction,
+      );
+      // Someone else's report is "not found", as everywhere.
+      if (incident.reporterMemberId != member.id) {
+        throw WorkspaceGuard.notFound('Incident');
+      }
+      if (incident.status != IncidentStatus.verified) {
+        throw RelayException(
+          code: RelayErrorCode.conflict,
+          message: 'You can rate the work once it has been checked.',
+        );
+      }
+      if (incident.rating == stars) return;
+      final rated = await Incident.db.updateRow(
+        session,
+        incident.copyWith(rating: stars, updatedAt: DateTime.now()),
+        transaction: transaction,
+      );
+      await IncidentStateMachine.record(
+        session,
+        rated,
+        eventType: 'rated',
+        message: 'Rated $stars out of 5',
+        actorMemberId: member.id,
+        transaction: transaction,
+      );
+      events.add(EventBus.about('incident_rated', rated));
+    });
   }
 
   /// A short note on the incident, shown to everyone who can see it.

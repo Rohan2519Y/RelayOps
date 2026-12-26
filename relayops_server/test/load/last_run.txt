@@ -1,19 +1,19 @@
 
 One call at a time (no other load)
 call                              count     p50     p95   statements
-createIncident                       15      17      18           21
+createIncident                       15      16      22           22
 listIncidents (reporter)             15       1       1            1
 listIncidents (admin, search)        15       1       1            1
 dashboardSummary                     15       1       1            1
 getIncident                          15       2       2            4
-myTasks                               5       2       4            3
-acceptTask                           15       6      11            9
+myTasks                               5       2       5            3
+acceptTask                           15       9      78            9
 
 Burst: 200 reporters, 30 responders, 200 reports (20 originals, 180 merged as duplicates, 5 left for an admin)
-All reports created in 1000 ms
+All reports created in 1161 ms
 call                              count     p50     p95     max (ms)
-createIncident                      200     651     950     999
-listIncidents (reporter)            200      51      67      69
-listIncidents (admin, search)       100      94     126     128
-dashboardSummary                    100     142     155     158
-getIncident                         100     216     241     243
+createIncident                      200     692    1084    1160
+listIncidents (reporter)            200      54      66      67
+listIncidents (admin, search)       100     110     133     136
+dashboardSummary                    100     147     158     159
+getIncident                         100     212     235     237

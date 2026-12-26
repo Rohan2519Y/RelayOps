@@ -1,0 +1,12 @@
+### An open report in the same zone, as shown to someone about to report. It
+### says nothing about who reported it.
+class: NearbyProblem
+fields:
+  incidentId: int
+  title: String
+  categoryKey: String?
+  status: IncidentStatus
+  ### Everyone who has this problem, the first reporter included.
+  people: int
+  ### The caller already said "Me too".
+  joined: bool
