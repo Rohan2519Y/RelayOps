@@ -227,6 +227,11 @@ abstract final class Strings {
       '$count ${count == 1 ? 'person' : 'people'} affected';
   static String alsoAffected(int count) => '$count more affected';
 
+  static const reportGone = 'This report is no longer here';
+  static const reportGoneHint =
+      'It was removed, or you no longer have access. If this is the demo, it '
+      'was just reset. Go back to see the current reports.';
+
   static const rateTitle = 'How well was it fixed?';
   static const ratedThanks = 'Thanks. You can still change it.';
   static const reporterRating = 'Rating by the reporter';

@@ -58,15 +58,22 @@ class IncidentScreen extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: detail.when(
-            skipError: true,
+            // A failed refresh keeps the report on screen, unless it is gone.
+            skipError: !isGone(detail.error),
             loading: () => switch (preview) {
               final known? when known.id == incidentId => _Preview(known),
               _ => const SkeletonList(),
             },
-            error: (error, _) => ErrorRetry(
-              error: error,
-              onRetry: () => ref.invalidate(provider),
-            ),
+            error: (error, _) => isGone(error)
+                ? const EmptyState(
+                    icon: Icons.search_off,
+                    title: Strings.reportGone,
+                    message: Strings.reportGoneHint,
+                  )
+                : ErrorRetry(
+                    error: error,
+                    onRetry: () => ref.invalidate(provider),
+                  ),
             data: (detail) => FadeIn(
               child: RefreshIndicator(
                 onRefresh: () => ref.refresh(provider.future),
@@ -195,7 +202,13 @@ class _DetailState extends ConsumerState<_Detail> {
             _patch = null;
             _from = null;
           });
-          showMessage(context, failure ?? errorMessage(error));
+          // The server's own reason says more than a general message.
+          showMessage(
+            context,
+            error is RelayException
+                ? errorMessage(error)
+                : failure ?? errorMessage(error),
+          );
         }
       }
       container

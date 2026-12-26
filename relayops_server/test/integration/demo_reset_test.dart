@@ -59,6 +59,23 @@ void main() {
       expect(await resetIn(const Duration(hours: 7)), isTrue);
     });
 
+    test('when a report is opened then its history is in order', () async {
+      final incidents = await Incident.db.find(
+        session,
+        where: (t) => t.workspaceId.equals(demo.id!),
+      );
+      for (final incident in incidents) {
+        final detail = await endpoints.incident.getIncident(
+          admin,
+          demo.id!,
+          incident.id!,
+        );
+        final times = [for (final e in detail.timeline) e.createdAt];
+        expect(detail.timeline.first.eventType, 'created');
+        expect(times, [...times]..sort(), reason: incident.title);
+      }
+    });
+
     test('when it is opened then there is something late and unread', () async {
       final summary = await endpoints.admin.dashboardSummary(admin, demo.id!);
       expect(summary.overdue, greaterThan(0));

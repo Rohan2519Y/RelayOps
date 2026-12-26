@@ -10,3 +10,7 @@ String errorMessage(Object error) {
   }
   return Strings.somethingWrong;
 }
+
+/// Whether what was asked for is gone, or no longer for this member to see.
+bool isGone(Object? error) =>
+    error is RelayException && error.code == RelayErrorCode.notFound;

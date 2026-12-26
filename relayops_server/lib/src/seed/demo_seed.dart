@@ -381,6 +381,7 @@ class DemoSeed {
     final now = DateTime.now();
     final active = <int, int>{};
     final notices = <Notice>[];
+    final timeline = <TimelineEvent>[];
     int? powerOutageId;
     for (final spec in _incidents) {
       final category = template.categories[spec.category]!;
@@ -448,30 +449,26 @@ class DemoSeed {
       );
       if (spec.markPowerOutage) powerOutageId = incident.id;
 
-      Future<void> event(
+      void event(
         int minutes,
         String type,
         String message, {
         WorkspaceMember? by,
         IncidentStatus? from,
         IncidentStatus? to,
-      }) => TimelineEvent.db
-          .insertRow(
-            session,
-            TimelineEvent(
-              workspaceId: id,
-              incidentId: incident.id!,
-              actorMemberId: by?.id,
-              actorType: by == null ? ActorType.system : ActorType.user,
-              fromStatus: from,
-              toStatus: to,
-              eventType: type,
-              message: message,
-              createdAt: at(minutes),
-            ),
-            transaction: tx,
-          )
-          .then((_) {});
+      }) => timeline.add(
+        TimelineEvent(
+          workspaceId: id,
+          incidentId: incident.id!,
+          actorMemberId: by?.id,
+          actorType: by == null ? ActorType.system : ActorType.user,
+          fromStatus: from,
+          toStatus: to,
+          eventType: type,
+          message: message,
+          createdAt: at(minutes),
+        ),
+      );
 
       /// Only the people visitors can sign in as have a list to look at.
       void notice(
@@ -501,14 +498,14 @@ class DemoSeed {
         );
       }
 
-      await event(
+      event(
         0,
         'created',
         'Reported in ${spec.zone}',
         by: reporter,
         to: IncidentStatus.reported,
       );
-      await event(
+      event(
         0,
         'triaged',
         'Triage rules applied',
@@ -525,7 +522,7 @@ class DemoSeed {
           ),
           transaction: tx,
         );
-        await event(
+        event(
           3 + index * 4,
           'supported',
           'Has this problem too',
@@ -541,7 +538,7 @@ class DemoSeed {
         );
       }
       if (spec.duplicateOfPowerOutage) {
-        await event(
+        event(
           1,
           'duplicate_merged',
           'Already reported and being handled (report #$powerOutageId)',
@@ -549,7 +546,7 @@ class DemoSeed {
         continue;
       }
       if (spec.status == IncidentStatus.cancelled) {
-        await event(
+        event(
           20,
           'cancelled',
           'Cancelled',
@@ -560,7 +557,7 @@ class DemoSeed {
         continue;
       }
       if (worker == null) {
-        await event(
+        event(
           1,
           'escalated',
           'No responder available. Needs manual assignment.',
@@ -596,7 +593,7 @@ class DemoSeed {
       if (taskStatus != TaskStatus.completed) {
         active.update(worker.id!, (n) => n + 1, ifAbsent: () => 1);
       }
-      await event(
+      event(
         1,
         'assigned',
         'Assigned to ${worker.displayName}: skill match 100%, '
@@ -605,7 +602,7 @@ class DemoSeed {
         from: IncidentStatus.triaged,
         to: IncidentStatus.assigned,
       );
-      await event(
+      event(
         4,
         'accepted',
         'Accepted',
@@ -617,7 +614,7 @@ class DemoSeed {
       notice(reporter, NoticeType.reportAccepted, at(4), by: worker);
       if (late) {
         final minutes = dueAt.difference(created).inMinutes;
-        await event(
+        event(
           minutes,
           'overdue',
           'Past its target time. The admins were told.',
@@ -626,7 +623,7 @@ class DemoSeed {
         notice(worker, NoticeType.overdue, dueAt);
       }
       if (status == IncidentStatus.accepted) continue;
-      await event(
+      event(
         9,
         'started',
         'Work started',
@@ -636,11 +633,11 @@ class DemoSeed {
       );
       if (status == IncidentStatus.inProgress) {
         if (spec.comment != null) {
-          await event(15, 'comment', spec.comment!, by: priya);
+          event(15, 'comment', spec.comment!, by: priya);
         }
         continue;
       }
-      await event(
+      event(
         spec.workMinutes + 25,
         'resolved',
         'Resolved: ${spec.note}',
@@ -657,7 +654,7 @@ class DemoSeed {
       );
       notice(reporter, NoticeType.reportFixed, resolvedAt, by: worker);
       if (status == IncidentStatus.verified) {
-        await event(
+        event(
           spec.workMinutes + 45,
           'verified',
           'Resolution verified',
@@ -665,7 +662,7 @@ class DemoSeed {
           from: IncidentStatus.resolved,
           to: IncidentStatus.verified,
         );
-        await event(
+        event(
           spec.workMinutes + 60,
           'rated',
           'Rated ${spec.rating} out of 5',
@@ -675,7 +672,16 @@ class DemoSeed {
         notice(reporter, NoticeType.reportVerified, verifiedAt, by: priya);
       }
     }
-    // The list is read by id, so the oldest goes in first.
+    // Both lists are read by id, so the oldest goes in first. Steps at the same
+    // time keep their order.
+    final steps = timeline.indexed.toList()
+      ..sort((a, b) {
+        final byTime = a.$2.createdAt.compareTo(b.$2.createdAt);
+        return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+      });
+    await TimelineEvent.db.insert(session, [
+      for (final (_, step) in steps) step,
+    ], transaction: tx);
     notices.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     await Notice.db.insert(session, notices, transaction: tx);
     for (final worker in responders) {
