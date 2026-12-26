@@ -303,4 +303,4 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] Upgrade tried on a database made from the previous version's schema; it only adds columns and a table
 - [x] Clicked through in Chrome against a local server as reporter and admin: the admin saw a "Me too" and the raised priority after about 0.1 s, no browser errors
 - [x] Server tests 110, app tests 31, analyzers clean; load test run again
-- [ ] Deployed and checked on the live site
+- [x] Deployed 26 December (rollout succeeded, live app file matches the build, migration applied, no errors in the log). Checked in Chrome on the live site as reporter and admin: "Me too" reached the admin after 1.2 s with the raised priority, stars, repeat list and alert; no browser errors
