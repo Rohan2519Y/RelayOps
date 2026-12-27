@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../../client.dart';
+import '../../core/errors.dart';
 import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
@@ -34,13 +35,8 @@ class _SignInScreenState extends State<SignInScreen> {
     onError: _showError,
   );
 
-  void _showError(Object error) => showMessage(
-    context,
-    error is UserFacingException &&
-            error.originalException is ServerpodClientNetworkException
-        ? Strings.serverUnreachable
-        : Strings.signInFailed,
-  );
+  void _showError(Object error) =>
+      showMessage(context, signInErrorMessage(error));
 
   @override
   void dispose() {

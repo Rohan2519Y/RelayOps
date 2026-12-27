@@ -69,6 +69,7 @@ class _CreateWorkspaceScreenState extends ConsumerState<CreateWorkspaceScreen> {
               decoration: const InputDecoration(
                 labelText: Strings.workspaceName,
               ),
+              autovalidateMode: AutovalidateMode.onUserInteractionIfError,
               validator: (value) => (value?.trim().length ?? 0) < 2
                   ? Strings.workspaceNameError
                   : null,

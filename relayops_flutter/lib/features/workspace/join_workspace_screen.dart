@@ -72,6 +72,7 @@ class _JoinWorkspaceScreenState extends ConsumerState<JoinWorkspaceScreen> {
               labelText: Strings.inviteCode,
               helperText: Strings.inviteCodeHint,
             ),
+            autovalidateMode: AutovalidateMode.onUserInteractionIfError,
             validator: (value) =>
                 value?.length == 8 ? null : Strings.inviteCodeError,
             onFieldSubmitted: (_) => _submit(),

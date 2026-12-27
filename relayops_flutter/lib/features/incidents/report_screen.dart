@@ -108,6 +108,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                   labelText: Strings.whatHappened,
                   alignLabelWithHint: true,
                 ),
+                // An error goes away as soon as it is put right.
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (value) => (value?.trim().length ?? 0) < 3
                     ? Strings.reportError
                     : null,
@@ -122,6 +124,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     DropdownMenuItem(value: zone, child: Text(zone)),
                 ],
                 onChanged: (value) => setState(() => _zone = value),
+                autovalidateMode: AutovalidateMode.onUserInteractionIfError,
                 validator: (value) => value == null ? Strings.zoneError : null,
               ),
               if (_zone case final zone?)
