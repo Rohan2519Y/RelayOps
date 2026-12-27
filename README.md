@@ -4,9 +4,12 @@ From scattered reports to coordinated real-world action.
 
 RelayOps is an operations coordination app built with **Flutter** and **Serverpod** only. Someone reports a problem, the server sorts it, picks the best responder, and the work is tracked until an admin verifies the photo proof. Every team lives in its own isolated workspace with three roles: Admin, Responder and Reporter.
 
+[![RelayOps demo: a leaking pipe is reported, assigned, fixed and verified](docs/demo-preview.gif)](https://drive.google.com/file/d/1mWKqOT4w41HoE5e3nSXwTSCbFecx0_Al/view?usp=sharing)
+
+**[▶ Watch the full demo video](https://drive.google.com/file/d/1mWKqOT4w41HoE5e3nSXwTSCbFecx0_Al/view?usp=sharing)** (4 minutes, with voice and captions)
+
 - Live server: https://relayops.api.serverpod.space/ (Serverpod Cloud, project `relayops`)
 - Web app: https://relayops.serverpod.space/ (the same Serverpod server serves the Flutter web build)
-- Demo video (4 min): https://drive.google.com/file/d/1mWKqOT4w41HoE5e3nSXwTSCbFecx0_Al/view?usp=sharing (every feature, with voice and captions)
 - API documentation: https://relayops.serverpod.space/docs (every method, with a demo sign-in to try it; [openapi.json](https://relayops.serverpod.space/docs/openapi.json) opens in Swagger or Postman)
 - Full specification: [PROMPT.md](PROMPT.md) · Progress checklist: [workflow.md](workflow.md)
 
