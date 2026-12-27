@@ -310,3 +310,9 @@ Measured from India to the live server: ping to the edge 31 ms, TCP connect 44 m
 - [x] Form errors go away as soon as the field is put right, and not before the first try (test)
 - [x] Sign-in says what can be put right, such as a wrong password, instead of "Sign-in failed" (test)
 - [x] App tests 34, analyzer clean. Deployed 27 December (live app file matches the build); both checked in Chrome on the live site, no browser or server log errors
+
+## API documentation and stuck live connections (27 December)
+
+- [x] `/docs`: all 60 methods and the live stream, with a demo sign-in to try them, and `openapi.json` for Swagger and Postman. Made from Serverpod's generated client and the models, no package added; the file passes an OpenAPI validator, and a test fails when it is out of date
+- [x] A live connection that hangs while opening is closed after 6 seconds, so the next try can go through. In Chrome against a local proxy that never answers: back after 7 s with one stuck try and 25 s with three; before, it never came back after two
+- [x] Server tests 116, app tests 34, analyzers clean. Deployed 27 December (live files match the build); on the live site the page works and 15 of 15 openings went live, no errors in the log
