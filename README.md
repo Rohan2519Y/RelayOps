@@ -6,6 +6,7 @@ RelayOps is an operations coordination app built with **Flutter** and **Serverpo
 
 - Live server: https://relayops.api.serverpod.space/ (Serverpod Cloud, project `relayops`)
 - Web app: https://relayops.serverpod.space/ (the same Serverpod server serves the Flutter web build)
+- Demo video (4 min): https://drive.google.com/file/d/1mWKqOT4w41HoE5e3nSXwTSCbFecx0_Al/view?usp=sharing (every feature, with voice and captions)
 - API documentation: https://relayops.serverpod.space/docs (every method, with a demo sign-in to try it; [openapi.json](https://relayops.serverpod.space/docs/openapi.json) opens in Swagger or Postman)
 - Full specification: [PROMPT.md](PROMPT.md) · Progress checklist: [workflow.md](workflow.md)
 
