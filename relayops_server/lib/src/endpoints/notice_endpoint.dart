@@ -13,7 +13,7 @@ class NoticeEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
 
-  /// Newest first. Pass the last id received as [beforeId] for the next page.
+  /// The caller's notices, newest first. Pass the last id received as [beforeId] for the next page.
   Future<List<Notice>> listNotices(
     Session session,
     int workspaceId, {
@@ -32,6 +32,7 @@ class NoticeEndpoint extends Endpoint {
     );
   }
 
+  /// How many notices the caller has not read.
   Future<int> unreadCount(Session session, int workspaceId) async {
     final member = await WorkspaceGuard.requireMember(session, workspaceId);
     return Notice.db.count(

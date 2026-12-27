@@ -27,6 +27,7 @@ class AuthCheckEndpoint extends Endpoint {
   @override
   bool get requireLogin => false;
 
+  /// Whether an account with this email exists.
   Future<bool> isEmailRegistered(Session session, String email) async {
     final visitor = session.request?.remoteInfo ?? 'unknown';
     await _perVisitor.acquire(

@@ -14,10 +14,12 @@ class MemberEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
 
+  /// The caller as a member of this workspace.
   Future<MemberInfo> myProfile(Session session, int workspaceId) async => info(
     await WorkspaceGuard.requireMember(session, workspaceId, fresh: true),
   );
 
+  /// Changes the name others see, in this workspace.
   Future<MemberInfo> setMyName(
     Session session,
     int workspaceId,
@@ -33,6 +35,9 @@ class MemberEndpoint extends Endpoint {
     return _save(session, member.id!, (m) => m.copyWith(displayName: clean));
   }
 
+  /// Sets whether the caller can take work.
+  ///
+  /// Only available responders are given tasks automatically.
   Future<MemberInfo> setMyAvailability(
     Session session,
     int workspaceId,
@@ -46,6 +51,8 @@ class MemberEndpoint extends Endpoint {
     );
   }
 
+  /// Changes where the caller usually is. Tasks nearby are preferred. Null for
+  /// none.
   Future<MemberInfo> setMyZone(
     Session session,
     int workspaceId,
@@ -56,6 +63,7 @@ class MemberEndpoint extends Endpoint {
     return _save(session, member.id!, (m) => m.copyWith(zone: zone));
   }
 
+  /// The team, for admins.
   Future<List<MemberInfo>> listMembers(Session session, int workspaceId) async {
     await _requireAdmin(session, workspaceId);
     final members = await WorkspaceMember.db.find(
@@ -67,6 +75,8 @@ class MemberEndpoint extends Endpoint {
     return members.map(info).toList();
   }
 
+  /// Changes a member's role.
+  ///
   /// A workspace keeps at least one admin. Someone who stops being a responder
   /// hands their open tasks back.
   Future<MemberInfo> updateMemberRole(
@@ -159,6 +169,7 @@ class MemberEndpoint extends Endpoint {
     return info(updated);
   }
 
+  /// Replaces a member's skills, which decide the tasks they get.
   Future<MemberInfo> updateMemberSkills(
     Session session,
     int workspaceId,
@@ -183,6 +194,7 @@ class MemberEndpoint extends Endpoint {
     );
   }
 
+  /// Changes where a member usually is. Null for none.
   Future<MemberInfo> updateMemberZone(
     Session session,
     int workspaceId,

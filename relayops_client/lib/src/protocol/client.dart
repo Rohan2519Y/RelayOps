@@ -278,6 +278,7 @@ class EndpointAdmin extends _isc.EndpointRef {
   @override
   String get name => 'admin';
 
+  /// The counters at the top of the admin's screen.
   _ida.Future<_ii1gbxmc.DashboardSummary> dashboardSummary(int workspaceId) =>
       caller.callServerEndpoint<_ii1gbxmc.DashboardSummary>(
         'admin',
@@ -302,6 +303,7 @@ class EndpointAdmin extends _isc.EndpointRef {
         {'workspaceId': workspaceId},
       );
 
+  /// The categories, zones and skills to choose from.
   _ida.Future<_i7o1cf8q.WorkspaceMetadata> workspaceMetadata(int workspaceId) =>
       caller.callServerEndpoint<_i7o1cf8q.WorkspaceMetadata>(
         'admin',
@@ -322,6 +324,8 @@ class EndpointAdmin extends _isc.EndpointRef {
     },
   );
 
+  /// Gives the incident to a chosen responder.
+  ///
   /// Any responder, whatever their skills or availability. Replaces the
   /// current task.
   _ida.Future<void> assignManually(
@@ -338,6 +342,7 @@ class EndpointAdmin extends _isc.EndpointRef {
     },
   );
 
+  /// Accepts the finished work. The reporter can rate it afterwards.
   _ida.Future<void> verifyResolution(
     int workspaceId,
     int incidentId,
@@ -439,6 +444,7 @@ class EndpointAuthCheck extends _isc.EndpointRef {
   @override
   String get name => 'authCheck';
 
+  /// Whether an account with this email exists.
   _ida.Future<bool> isEmailRegistered(String email) =>
       caller.callServerEndpoint<bool>(
         'authCheck',
@@ -447,6 +453,7 @@ class EndpointAuthCheck extends _isc.EndpointRef {
       );
 }
 
+/// Reports: filing them, finding them and following them.
 /// {@category Endpoint}
 class EndpointIncident extends _isc.EndpointRef {
   EndpointIncident(_isc.EndpointCaller caller) : super(caller);
@@ -462,7 +469,9 @@ class EndpointIncident extends _isc.EndpointRef {
         {'workspaceId': workspaceId},
       );
 
-  /// Saves a report already sorted by the triage rules, then assigns it. The
+  /// Files a report.
+  ///
+  /// It is saved already sorted by the triage rules, then assigned. The
   /// save and the assignment commit separately, so a failed assignment never
   /// loses the report: the sweeper tries it again. Photos are attached
   /// afterwards for the same reason.
@@ -480,6 +489,8 @@ class EndpointIncident extends _isc.EndpointRef {
     },
   );
 
+  /// The incidents the caller may see.
+  ///
   /// Newest first, or oldest first with [oldestFirst]. Pass the last id
   /// received as [beforeId] for the next page. [search] keeps incidents whose
   /// title or text contains it.
@@ -517,6 +528,7 @@ class EndpointIncident extends _isc.EndpointRef {
     },
   );
 
+  /// One incident with its history, and what the caller may do with it.
   _ida.Future<_i1hnrg82.IncidentDetail> getIncident(
     int workspaceId,
     int incidentId,
@@ -544,7 +556,7 @@ class EndpointIncident extends _isc.EndpointRef {
     },
   );
 
-  /// "Me too". Returns how many people have the problem now.
+  /// Joins a problem someone else reported: "Me too". Returns how many people have the problem now.
   _ida.Future<int> supportIncident(
     int workspaceId,
     int incidentId,
@@ -557,7 +569,7 @@ class EndpointIncident extends _isc.EndpointRef {
     },
   );
 
-  /// The reporter's stars for the work, from 1 to 5. They can change them.
+  /// Rates the finished work: the reporter's stars, from 1 to 5. They can change them.
   _ida.Future<void> rateIncident(
     int workspaceId,
     int incidentId,
@@ -587,6 +599,8 @@ class EndpointIncident extends _isc.EndpointRef {
     },
   );
 
+  /// Cancels a report.
+  ///
   /// Cancelling ends any open task. Reports that were merged into this one
   /// stand on their own again.
   _ida.Future<void> cancelIncident(
@@ -610,6 +624,7 @@ class EndpointMember extends _isc.EndpointRef {
   @override
   String get name => 'member';
 
+  /// The caller as a member of this workspace.
   _ida.Future<_i48s47e0.MemberInfo> myProfile(int workspaceId) =>
       caller.callServerEndpoint<_i48s47e0.MemberInfo>(
         'member',
@@ -617,6 +632,7 @@ class EndpointMember extends _isc.EndpointRef {
         {'workspaceId': workspaceId},
       );
 
+  /// Changes the name others see, in this workspace.
   _ida.Future<_i48s47e0.MemberInfo> setMyName(
     int workspaceId,
     String name,
@@ -629,6 +645,9 @@ class EndpointMember extends _isc.EndpointRef {
     },
   );
 
+  /// Sets whether the caller can take work.
+  ///
+  /// Only available responders are given tasks automatically.
   _ida.Future<_i48s47e0.MemberInfo> setMyAvailability(
     int workspaceId,
     _iy0ibx2l.Availability availability,
@@ -641,6 +660,8 @@ class EndpointMember extends _isc.EndpointRef {
     },
   );
 
+  /// Changes where the caller usually is. Tasks nearby are preferred. Null for
+  /// none.
   _ida.Future<_i48s47e0.MemberInfo> setMyZone(
     int workspaceId,
     String? zone,
@@ -653,6 +674,7 @@ class EndpointMember extends _isc.EndpointRef {
     },
   );
 
+  /// The team, for admins.
   _ida.Future<List<_i48s47e0.MemberInfo>> listMembers(int workspaceId) =>
       caller.callServerEndpoint<List<_i48s47e0.MemberInfo>>(
         'member',
@@ -660,6 +682,8 @@ class EndpointMember extends _isc.EndpointRef {
         {'workspaceId': workspaceId},
       );
 
+  /// Changes a member's role.
+  ///
   /// A workspace keeps at least one admin. Someone who stops being a responder
   /// hands their open tasks back.
   _ida.Future<_i48s47e0.MemberInfo> updateMemberRole(
@@ -676,6 +700,7 @@ class EndpointMember extends _isc.EndpointRef {
     },
   );
 
+  /// Replaces a member's skills, which decide the tasks they get.
   _ida.Future<_i48s47e0.MemberInfo> updateMemberSkills(
     int workspaceId,
     int memberId,
@@ -690,6 +715,7 @@ class EndpointMember extends _isc.EndpointRef {
     },
   );
 
+  /// Changes where a member usually is. Null for none.
   _ida.Future<_i48s47e0.MemberInfo> updateMemberZone(
     int workspaceId,
     int memberId,
@@ -713,7 +739,7 @@ class EndpointNotice extends _isc.EndpointRef {
   @override
   String get name => 'notice';
 
-  /// Newest first. Pass the last id received as [beforeId] for the next page.
+  /// The caller's notices, newest first. Pass the last id received as [beforeId] for the next page.
   _ida.Future<List<_id26j3wj.Notice>> listNotices(
     int workspaceId, {
     int? beforeId,
@@ -726,6 +752,7 @@ class EndpointNotice extends _isc.EndpointRef {
     },
   );
 
+  /// How many notices the caller has not read.
   _ida.Future<int> unreadCount(int workspaceId) =>
       caller.callServerEndpoint<int>(
         'notice',
@@ -771,6 +798,7 @@ class EndpointTask extends _isc.EndpointRef {
     },
   );
 
+  /// Takes on a new task, before its deadline passes.
   _ida.Future<void> acceptTask(
     int workspaceId,
     int taskId,
@@ -798,6 +826,7 @@ class EndpointTask extends _isc.EndpointRef {
     },
   );
 
+  /// Says that work on an accepted task has begun.
   _ida.Future<void> startTask(
     int workspaceId,
     int taskId,
@@ -810,6 +839,8 @@ class EndpointTask extends _isc.EndpointRef {
     },
   );
 
+  /// Finishes the work and hands it in for checking.
+  ///
   /// Needs at least one proof photo, attached beforehand.
   _ida.Future<void> resolveTask(
     int workspaceId,
@@ -865,6 +896,7 @@ class EndpointUpload extends _isc.EndpointRef {
     },
   );
 
+  /// The bytes of one photo of the incident, counted from 0.
   _ida.Future<_idt.ByteData> getPhoto(
     int workspaceId,
     int incidentId,
@@ -914,6 +946,7 @@ class EndpointUpload extends _isc.EndpointRef {
     },
   );
 
+  /// Like [verifyUpload], for a photo showing the work is done.
   _ida.Future<void> verifyProofUpload(
     int workspaceId,
     int incidentId,
@@ -928,6 +961,7 @@ class EndpointUpload extends _isc.EndpointRef {
     },
   );
 
+  /// Like [getPhoto], for a photo showing the work is done.
   _ida.Future<_idt.ByteData> getProofPhoto(
     int workspaceId,
     int incidentId,
@@ -943,6 +977,7 @@ class EndpointUpload extends _isc.EndpointRef {
   );
 }
 
+/// Workspaces: creating one, joining one and opening it.
 /// {@category Endpoint}
 class EndpointWorkspace extends _isc.EndpointRef {
   EndpointWorkspace(_isc.EndpointCaller caller) : super(caller);
@@ -971,6 +1006,7 @@ class EndpointWorkspace extends _isc.EndpointRef {
         {'inviteCode': inviteCode},
       );
 
+  /// The workspaces the caller belongs to.
   _ida.Future<List<_ivvs83jj.WorkspaceSummary>> listMyWorkspaces() =>
       caller.callServerEndpoint<List<_ivvs83jj.WorkspaceSummary>>(
         'workspace',
@@ -978,6 +1014,7 @@ class EndpointWorkspace extends _isc.EndpointRef {
         {},
       );
 
+  /// One workspace, as the caller sees it.
   _ida.Future<_ivvs83jj.WorkspaceSummary> getWorkspace(int workspaceId) =>
       caller.callServerEndpoint<_ivvs83jj.WorkspaceSummary>(
         'workspace',
@@ -1005,6 +1042,7 @@ class EndpointWorkspace extends _isc.EndpointRef {
   );
 }
 
+/// The live connection that keeps open screens up to date.
 /// {@category Endpoint}
 class EndpointWorkspaceStream extends _isc.EndpointRef {
   EndpointWorkspaceStream(_isc.EndpointCaller caller) : super(caller);

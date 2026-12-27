@@ -49,6 +49,7 @@ class TaskEndpoint extends Endpoint {
     ];
   }
 
+  /// Takes on a new task, before its deadline passes.
   Future<void> acceptTask(Session session, int workspaceId, int taskId) =>
       _act(session, workspaceId, taskId, (member, incident, task, tx, events) {
         _require(task.status == TaskStatus.pending);
@@ -113,6 +114,7 @@ class TaskEndpoint extends Endpoint {
     await AssignmentService.assign(session, incidentId);
   }
 
+  /// Says that work on an accepted task has begun.
   Future<void> startTask(Session session, int workspaceId, int taskId) =>
       _act(session, workspaceId, taskId, (member, incident, task, tx, events) {
         _require(task.status == TaskStatus.accepted);
@@ -134,6 +136,8 @@ class TaskEndpoint extends Endpoint {
         );
       });
 
+  /// Finishes the work and hands it in for checking.
+  ///
   /// Needs at least one proof photo, attached beforehand.
   Future<void> resolveTask(
     Session session,

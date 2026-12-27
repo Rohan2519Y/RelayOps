@@ -1,0 +1,4181 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RelayOps API",
+    "version": "1.0.0",
+    "description": "Report a problem, have it assigned to the right responder, and follow it until the work is verified.\n\nEvery method is a `POST` to `/endpoint/method` with its parameters as a JSON object. Optional parameters can be left out, and fields without a value are left out of the answers.\n\nSign in with `/emailIdp/login` and send the `token` as `Authorization: Bearer <token>`. What a caller sees and may do depends on their role in the workspace: admin, responder or reporter."
+  },
+  "servers": [
+    {
+      "url": "https://relayops.api.serverpod.space",
+      "description": "Serverpod Cloud"
+    },
+    {
+      "url": "http://localhost:8080",
+      "description": "Local development"
+    }
+  ],
+  "security": [
+    {
+      "login": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "emailIdp",
+      "description": "Signing in with email, new accounts and forgotten passwords."
+    },
+    {
+      "name": "jwtRefresh",
+      "description": "A new token when the old one has expired."
+    },
+    {
+      "name": "admin",
+      "description": "The dashboard and the decisions only an admin makes."
+    },
+    {
+      "name": "authCheck",
+      "description": "Lets the sign-up form say \"already registered\" instead of waiting for a\ncode that is never sent.\n\nTrade-off: this tells anyone which emails have an account. Accepted for\nthe friendlier flow; the call is rate limited to slow down bulk probing."
+    },
+    {
+      "name": "incident",
+      "description": "Reports: filing them, finding them and following them."
+    },
+    {
+      "name": "member",
+      "description": "A person's own settings, and the team for admins."
+    },
+    {
+      "name": "notice",
+      "description": "The caller's own notification list. Nobody can read another member's."
+    },
+    {
+      "name": "task",
+      "description": "What a responder does with their own tasks."
+    },
+    {
+      "name": "upload",
+      "description": "Incident photos. They live in private storage and are only handed out by\n`getPhoto`, after the same access check as the incident itself."
+    },
+    {
+      "name": "workspace",
+      "description": "Workspaces: creating one, joining one and opening it."
+    },
+    {
+      "name": "workspaceStream",
+      "description": "The live connection that keeps open screens up to date."
+    }
+  ],
+  "paths": {
+    "/emailIdp/login": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_login",
+        "summary": "Logs in the user and returns a new session",
+        "description": "Logs in the user and returns a new session.\n\nThrows an `EmailAccountLoginException` in case of errors, with reason:\n- `EmailAccountLoginExceptionReason.invalidCredentials` if the email or\n  password is incorrect.\n- `EmailAccountLoginExceptionReason.tooManyAttempts` if there have been\n  too many failed login attempts.\n\nThrows an `AuthUserBlockedException` if the auth user is blocked.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/startRegistration": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_startRegistration",
+        "summary": "Starts the registration for a new user account with an email-based login associated to it",
+        "description": "Starts the registration for a new user account with an email-based login\nassociated to it.\n\nUpon successful completion of this method, an email will have been\nsent to `email` with a verification link, which the user must open to\ncomplete the registration.\n\nReturns an account request ID, which can be used to complete the\nregistration. If the email is already registered, the returned ID will not\nbe valid.\n\nThrows an `EmailAccountRequestException` with reason\n`EmailAccountRequestExceptionReason.tooManyAttempts` if too many\nregistrations have been started for `email` within the configured\ntimeframe.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/verifyRegistrationCode": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_verifyRegistrationCode",
+        "summary": "Verifies an account request code and returns a token that can be used to complete the account creation",
+        "description": "Verifies an account request code and returns a token\nthat can be used to complete the account creation.\n\nThrows an `EmailAccountRequestException` in case of errors, with reason:\n- `EmailAccountRequestExceptionReason.expired` if the account request has\n  already expired.\n- `EmailAccountRequestExceptionReason.policyViolation` if the password\n  does not comply with the password policy.\n- `EmailAccountRequestExceptionReason.invalid` if no request exists\n  for the given `accountRequestId` or `verificationCode` is invalid.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "accountRequestId",
+                  "verificationCode"
+                ],
+                "properties": {
+                  "accountRequestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "verificationCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/finishRegistration": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_finishRegistration",
+        "summary": "Completes a new account registration, creating a new auth user with a profile and attaching the given email account to it",
+        "description": "Completes a new account registration, creating a new auth user with a\nprofile and attaching the given email account to it.\n\nThrows an `EmailAccountRequestException` in case of errors, with reason:\n- `EmailAccountRequestExceptionReason.expired` if the account request has\n  already expired.\n- `EmailAccountRequestExceptionReason.policyViolation` if the password\n  does not comply with the password policy.\n- `EmailAccountRequestExceptionReason.invalid` if the `registrationToken`\n  is invalid.\n\nThrows an `AuthUserBlockedException` if the auth user is blocked.\n\nReturns a session for the newly created user.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "registrationToken",
+                  "password"
+                ],
+                "properties": {
+                  "registrationToken": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/startPasswordReset": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_startPasswordReset",
+        "summary": "Requests a password reset for `email`",
+        "description": "Requests a password reset for `email`.\n\nIf the email address is registered, an email with reset instructions will\nbe send out. If the email is unknown, this method will have no effect.\n\nAlways returns a password reset request ID, which can be used to complete\nthe reset. If the email is not registered, the returned ID will not be\nvalid.\n\nThrows an `EmailAccountPasswordResetException` in case of errors, with reason:\n- `EmailAccountPasswordResetExceptionReason.tooManyAttempts` if the user has\n  made too many attempts trying to request a password reset.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/verifyPasswordResetCode": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_verifyPasswordResetCode",
+        "summary": "Verifies a password reset code and returns a finishPasswordResetToken that can be used to finish the password reset",
+        "description": "Verifies a password reset code and returns a finishPasswordResetToken\nthat can be used to finish the password reset.\n\nThrows an `EmailAccountPasswordResetException` in case of errors, with reason:\n- `EmailAccountPasswordResetExceptionReason.expired` if the password reset\n  request has already expired.\n- `EmailAccountPasswordResetExceptionReason.tooManyAttempts` if the user has\n  made too many attempts trying to verify the password reset.\n- `EmailAccountPasswordResetExceptionReason.invalid` if no request exists\n  for the given `passwordResetRequestId` or `verificationCode` is invalid.\n\nIf multiple steps are required to complete the password reset, this endpoint\nshould be overridden to return credentials for the next step instead\nof the credentials for setting the password.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "passwordResetRequestId",
+                  "verificationCode"
+                ],
+                "properties": {
+                  "passwordResetRequestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "verificationCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/finishPasswordReset": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_finishPasswordReset",
+        "summary": "Completes a password reset request by setting a new password",
+        "description": "Completes a password reset request by setting a new password.\n\nThe `verificationCode` returned from `verifyPasswordResetCode` is used to\nvalidate the password reset request.\n\nThrows an `EmailAccountPasswordResetException` in case of errors, with reason:\n- `EmailAccountPasswordResetExceptionReason.expired` if the password reset\n  request has already expired.\n- `EmailAccountPasswordResetExceptionReason.policyViolation` if the new\n  password does not comply with the password policy.\n- `EmailAccountPasswordResetExceptionReason.invalid` if no request exists\n  for the given `passwordResetRequestId` or `verificationCode` is invalid.\n\nThrows an `AuthUserBlockedException` if the auth user is blocked.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "finishPasswordResetToken",
+                  "newPassword"
+                ],
+                "properties": {
+                  "finishPasswordResetToken": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/emailIdp/hasAccount": {
+      "post": {
+        "tags": [
+          "emailIdp"
+        ],
+        "operationId": "emailIdp_hasAccount",
+        "summary": "Whether the caller signs in with an email and password",
+        "description": "Whether the caller signs in with an email and password.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/jwtRefresh/refreshAccessToken": {
+      "post": {
+        "tags": [
+          "jwtRefresh"
+        ],
+        "operationId": "jwtRefresh_refreshAccessToken",
+        "summary": "Creates a new token pair for the given `refreshToken`",
+        "description": "Creates a new token pair for the given `refreshToken`.\n\nIf `refreshToken` is omitted, cookie-mode web clients fall back to the\nconfigured HttpOnly refresh cookie. When neither source is present this\nthrows `RefreshTokenNotFoundException`, the same public \"no usable refresh\ncredential\" exception used for unknown refresh tokens.\n\nCan throw the following exceptions:\n-`RefreshTokenMalformedException`: refresh token is malformed and could\n  not be parsed. Not expected to happen for tokens issued by the server.\n-`RefreshTokenNotFoundException`: refresh token is unknown to the server.\n  Either the token was deleted or generated by a different server.\n-`RefreshTokenExpiredException`: refresh token has expired. Will happen\n  only if it has not been used within configured `refreshTokenLifetime`.\n-`RefreshTokenInvalidSecretException`: refresh token is incorrect, meaning\n  it does not refer to the current secret refresh token. This indicates\n  either a malfunctioning client or a malicious attempt by someone who has\n  obtained the refresh token. In this case the underlying refresh token\n  will be deleted, and access to it will expire fully when the last access\n  token is elapsed.\n\nThis endpoint is unauthenticated, meaning the client won't include any\nauthentication information with the call.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "refreshToken": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/admin/dashboardSummary": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_dashboardSummary",
+        "summary": "The counters at the top of the admin's screen",
+        "description": "The counters at the top of the admin's screen.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/isDemoWorkspace": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_isDemoWorkspace",
+        "summary": "Whether this is the shared demo workspace, which an admin may reset",
+        "description": "Whether this is the shared demo workspace, which an admin may reset.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/resetDemo": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_resetDemo",
+        "summary": "Puts the demo workspace back to its starting state, for the next visitor",
+        "description": "Puts the demo workspace back to its starting state, for the next visitor.\nRefused for every other workspace.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/workspaceMetadata": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_workspaceMetadata",
+        "summary": "The categories, zones and skills to choose from",
+        "description": "The categories, zones and skills to choose from.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/listCandidates": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_listCandidates",
+        "summary": "Every responder ranked for this incident, available or not",
+        "description": "Every responder ranked for this incident, available or not.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Candidate"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/assignManually": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_assignManually",
+        "summary": "Gives the incident to a chosen responder",
+        "description": "Gives the incident to a chosen responder.\n\nAny responder, whatever their skills or availability. Replaces the\ncurrent task.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "memberId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/verifyResolution": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_verifyResolution",
+        "summary": "Accepts the finished work",
+        "description": "Accepts the finished work. The reporter can rate it afterwards.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/reopenIncident": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_reopenIncident",
+        "summary": "Puts a verified or cancelled incident back in the queue and assigns it again, as if the work was not done",
+        "description": "Puts a verified or cancelled incident back in the queue and assigns it\nagain, as if the work was not done.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "reason"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/analytics": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_analytics",
+        "summary": "The last `days` days of activity, for the analytics screen",
+        "description": "The last `days` days of activity, for the analytics screen.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "days"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/rejectResolution": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_rejectResolution",
+        "summary": "Sends the work back to the same responder",
+        "description": "Sends the work back to the same responder.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "reason"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/updateTriage": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_updateTriage",
+        "summary": "Corrects what the rules decided",
+        "description": "Corrects what the rules decided. An unassigned incident is assigned again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "categoryKey",
+                  "priority",
+                  "zoneName"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "categoryKey": {
+                    "type": "string"
+                  },
+                  "priority": {
+                    "$ref": "#/components/schemas/Priority"
+                  },
+                  "zoneName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/admin/unmergeDuplicate": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "operationId": "admin_unmergeDuplicate",
+        "summary": "Treats a wrongly merged report as its own, and assigns it",
+        "description": "Treats a wrongly merged report as its own, and assigns it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/authCheck/isEmailRegistered": {
+      "post": {
+        "tags": [
+          "authCheck"
+        ],
+        "operationId": "authCheck_isEmailRegistered",
+        "summary": "Whether an account with this email exists",
+        "description": "Whether an account with this email exists.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/incident/listZones": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_listZones",
+        "summary": "The zones a report can be filed under",
+        "description": "The zones a report can be filed under.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/createIncident": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_createIncident",
+        "summary": "Files a report",
+        "description": "Files a report.\n\nIt is saved already sorted by the triage rules, then assigned. The\nsave and the assignment commit separately, so a failed assignment never\nloses the report: the sweeper tries it again. Photos are attached\nafterwards for the same reason.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "text",
+                  "zoneName"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "zoneName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/listIncidents": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_listIncidents",
+        "summary": "The incidents the caller may see",
+        "description": "The incidents the caller may see.\n\nNewest first, or oldest first with `oldestFirst`. Pass the last id\nreceived as `beforeId` for the next page. `search` keeps incidents whose\ntitle or text contains it.\nAdmins see the workspace; others see their own reports, and responders\nalso the incidents assigned to them. `needsAttention` keeps only those\nwaiting for an admin to assign or verify, `overdue` only open ones past\ntheir target time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "beforeId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "status": {
+                    "$ref": "#/components/schemas/IncidentStatus"
+                  },
+                  "priority": {
+                    "$ref": "#/components/schemas/Priority"
+                  },
+                  "zoneName": {
+                    "type": "string"
+                  },
+                  "categoryKey": {
+                    "type": "string"
+                  },
+                  "needsAttention": {
+                    "type": "boolean"
+                  },
+                  "overdue": {
+                    "type": "boolean"
+                  },
+                  "search": {
+                    "type": "string"
+                  },
+                  "oldestFirst": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Incident"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/getIncident": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_getIncident",
+        "summary": "One incident with its history, and what the caller may do with it",
+        "description": "One incident with its history, and what the caller may do with it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/listNearby": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_listNearby",
+        "summary": "Open problems in `zoneName` that others reported, so that someone with the same one can join it (see `supportIncident`)",
+        "description": "Open problems in `zoneName` that others reported, so that someone with the\nsame one can join it (see `supportIncident`). Any member may ask, and gets\nthe title and progress but not the text, the photos or the people.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "zoneName"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "zoneName": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NearbyProblem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/supportIncident": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_supportIncident",
+        "summary": "Joins a problem someone else reported: \"Me too\"",
+        "description": "Joins a problem someone else reported: \"Me too\". Returns how many people have the problem now.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/rateIncident": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_rateIncident",
+        "summary": "Rates the finished work: the reporter's stars, from 1 to 5",
+        "description": "Rates the finished work: the reporter's stars, from 1 to 5. They can change them.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "stars"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "stars": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/addComment": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_addComment",
+        "summary": "A short note on the incident, shown to everyone who can see it",
+        "description": "A short note on the incident, shown to everyone who can see it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "text"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/incident/cancelIncident": {
+      "post": {
+        "tags": [
+          "incident"
+        ],
+        "operationId": "incident_cancelIncident",
+        "summary": "Cancels a report",
+        "description": "Cancels a report.\n\nCancelling ends any open task. Reports that were merged into this one\nstand on their own again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/myProfile": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_myProfile",
+        "summary": "The caller as a member of this workspace",
+        "description": "The caller as a member of this workspace.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/setMyName": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_setMyName",
+        "summary": "Changes the name others see, in this workspace",
+        "description": "Changes the name others see, in this workspace.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "name"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/setMyAvailability": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_setMyAvailability",
+        "summary": "Sets whether the caller can take work",
+        "description": "Sets whether the caller can take work.\n\nOnly available responders are given tasks automatically.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "availability"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "availability": {
+                    "$ref": "#/components/schemas/Availability"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/setMyZone": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_setMyZone",
+        "summary": "Changes where the caller usually is",
+        "description": "Changes where the caller usually is. Tasks nearby are preferred. Null for\nnone.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/listMembers": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_listMembers",
+        "summary": "The team, for admins",
+        "description": "The team, for admins.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MemberInfo"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/updateMemberRole": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_updateMemberRole",
+        "summary": "Changes a member's role",
+        "description": "Changes a member's role.\n\nA workspace keeps at least one admin. Someone who stops being a responder\nhands their open tasks back.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "memberId",
+                  "role"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "role": {
+                    "$ref": "#/components/schemas/MemberRole"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/updateMemberSkills": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_updateMemberSkills",
+        "summary": "Replaces a member's skills, which decide the tasks they get",
+        "description": "Replaces a member's skills, which decide the tasks they get.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "memberId",
+                  "skills"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/member/updateMemberZone": {
+      "post": {
+        "tags": [
+          "member"
+        ],
+        "operationId": "member_updateMemberZone",
+        "summary": "Changes where a member usually is",
+        "description": "Changes where a member usually is. Null for none.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "memberId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/notice/listNotices": {
+      "post": {
+        "tags": [
+          "notice"
+        ],
+        "operationId": "notice_listNotices",
+        "summary": "The caller's notices, newest first",
+        "description": "The caller's notices, newest first. Pass the last id received as `beforeId` for the next page.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "beforeId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notice"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/notice/unreadCount": {
+      "post": {
+        "tags": [
+          "notice"
+        ],
+        "operationId": "notice_unreadCount",
+        "summary": "How many notices the caller has not read",
+        "description": "How many notices the caller has not read.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/notice/markRead": {
+      "post": {
+        "tags": [
+          "notice"
+        ],
+        "operationId": "notice_markRead",
+        "summary": "Marks one notice, or all of them up to `upToId`, so that one that arrives in the same moment stays unread",
+        "description": "Marks one notice, or all of them up to `upToId`, so that one that arrives\nin the same moment stays unread. Returns how many are left.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "noticeId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "upToId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/task/myTasks": {
+      "post": {
+        "tags": [
+          "task"
+        ],
+        "operationId": "task_myTasks",
+        "summary": "The caller's open tasks, or with `history` their latest closed ones",
+        "description": "The caller's open tasks, or with `history` their latest closed ones.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "history": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/task/acceptTask": {
+      "post": {
+        "tags": [
+          "task"
+        ],
+        "operationId": "task_acceptTask",
+        "summary": "Takes on a new task, before its deadline passes",
+        "description": "Takes on a new task, before its deadline passes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "taskId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "taskId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/task/declineTask": {
+      "post": {
+        "tags": [
+          "task"
+        ],
+        "operationId": "task_declineTask",
+        "summary": "Hands the incident to the next responder",
+        "description": "Hands the incident to the next responder.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "taskId",
+                  "reason"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "taskId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/task/startTask": {
+      "post": {
+        "tags": [
+          "task"
+        ],
+        "operationId": "task_startTask",
+        "summary": "Says that work on an accepted task has begun",
+        "description": "Says that work on an accepted task has begun.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "taskId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "taskId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/task/resolveTask": {
+      "post": {
+        "tags": [
+          "task"
+        ],
+        "operationId": "task_resolveTask",
+        "summary": "Finishes the work and hands it in for checking",
+        "description": "Finishes the work and hands it in for checking.\n\nNeeds at least one proof photo, attached beforehand.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "taskId",
+                  "note"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "taskId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/getUploadDescription": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_getUploadDescription",
+        "summary": "A one-time permission to upload one photo of `byteLength` bytes",
+        "description": "A one-time permission to upload one photo of `byteLength` bytes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "byteLength"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "byteLength": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/verifyUpload": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_verifyUpload",
+        "summary": "Checks an uploaded file and attaches it to the incident",
+        "description": "Checks an uploaded file and attaches it to the incident.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "path"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/getPhoto": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_getPhoto",
+        "summary": "The bytes of one photo of the incident, counted from 0",
+        "description": "The bytes of one photo of the incident, counted from 0.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "index"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "index": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "description": "The bytes, as `decode('<base64>', 'base64')`."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/getPhotoLink": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_getPhotoLink",
+        "summary": "A link straight to the photo in storage, so its bytes do not pass through this server",
+        "description": "A link straight to the photo in storage, so its bytes do not pass through\nthis server. Given only after the usual access check, and valid for a few\nminutes. Null when the storage has no such links: use `getPhoto` or\n`getProofPhoto` then.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "index",
+                  "proof"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "index": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "proof": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, or null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/getProofUploadDescription": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_getProofUploadDescription",
+        "summary": "Like `getUploadDescription`, for a photo showing the work is done",
+        "description": "Like `getUploadDescription`, for a photo showing the work is done.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "byteLength"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "byteLength": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/verifyProofUpload": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_verifyProofUpload",
+        "summary": "Like `verifyUpload`, for a photo showing the work is done",
+        "description": "Like `verifyUpload`, for a photo showing the work is done.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "path"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. There is nothing to return."
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/upload/getProofPhoto": {
+      "post": {
+        "tags": [
+          "upload"
+        ],
+        "operationId": "upload_getProofPhoto",
+        "summary": "Like `getPhoto`, for a photo showing the work is done",
+        "description": "Like `getPhoto`, for a photo showing the work is done.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId",
+                  "incidentId",
+                  "index"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "incidentId": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "index": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "description": "The bytes, as `decode('<base64>', 'base64')`."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/workspace/createWorkspace": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "operationId": "workspace_createWorkspace",
+        "summary": "Creates a workspace from a template",
+        "description": "Creates a workspace from a template. The caller becomes its admin.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "templateKey"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "templateKey": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/workspace/joinWorkspace": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "operationId": "workspace_joinWorkspace",
+        "summary": "Joins as a reporter",
+        "description": "Joins as a reporter. Joining again keeps the existing role.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "inviteCode"
+                ],
+                "properties": {
+                  "inviteCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/workspace/listMyWorkspaces": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "operationId": "workspace_listMyWorkspaces",
+        "summary": "The workspaces the caller belongs to",
+        "description": "The workspaces the caller belongs to.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkspaceSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/workspace/getWorkspace": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "operationId": "workspace_getWorkspace",
+        "summary": "One workspace, as the caller sees it",
+        "description": "One workspace, as the caller sees it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/workspace/openWorkspace": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "operationId": "workspace_openWorkspace",
+        "summary": "The workspace and everything its first screen shows, in one round trip instead of two after another",
+        "description": "The workspace and everything its first screen shows, in one round trip\ninstead of two after another. Each part comes from the same endpoint\nmethod the app would call on its own, so the access rules are the same.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceHome"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    },
+    "/workspace/regenerateInviteCode": {
+      "post": {
+        "tags": [
+          "workspace"
+        ],
+        "operationId": "workspace_regenerateInviteCode",
+        "summary": "Replaces the invite code",
+        "description": "Replaces the invite code. The old code stops working.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspaceId"
+                ],
+                "properties": {
+                  "workspaceId": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignedOut"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "login": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "The `token` returned by `/emailIdp/login`."
+      }
+    },
+    "responses": {
+      "Refused": {
+        "description": "A wrong or missing parameter (plain text), or a rule of the app that says no, with a message that is safe to show.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "className": {
+                  "type": "string",
+                  "description": "Which kind of error it is.",
+                  "example": "RelayException"
+                },
+                "data": {
+                  "$ref": "#/components/schemas/RelayException"
+                }
+              }
+            }
+          }
+        }
+      },
+      "SignedOut": {
+        "description": "No valid token was sent. The answer has no text."
+      }
+    },
+    "schemas": {
+      "AnalyticsSummary": {
+        "type": "object",
+        "description": "The last days of activity in a workspace, for the admin analytics screen.",
+        "required": [
+          "days",
+          "categories",
+          "zones",
+          "responders",
+          "reported",
+          "resolved",
+          "ratings",
+          "repeats"
+        ],
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayCount"
+            },
+            "description": "Oldest day first, one entry per day including quiet ones."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            },
+            "description": "Category keys, most reported first."
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            },
+            "description": "Zone names, most reported first."
+          },
+          "responders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            },
+            "description": "Responder names, most resolved first."
+          },
+          "reported": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageResolveSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Null until there is something to average."
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "double",
+            "description": "Average stars of the reports resolved in these days, and how many have any."
+          },
+          "ratings": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "repeats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepeatProblem"
+            },
+            "description": "Problems that keep coming back, over the last 30 days."
+          }
+        }
+      },
+      "AuthSuccess": {
+        "type": "object",
+        "description": "A signed-in session.",
+        "required": [
+          "authStrategy",
+          "token",
+          "authUserId",
+          "scopeNames"
+        ],
+        "properties": {
+          "authStrategy": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "Send it as `Authorization: Bearer`."
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Gets a new token from `/jwtRefresh/refreshAccessToken`."
+          },
+          "authUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scopeNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Availability": {
+        "type": "string",
+        "enum": [
+          "available",
+          "busy",
+          "offline"
+        ]
+      },
+      "Candidate": {
+        "type": "object",
+        "description": "A responder ranked for one incident.",
+        "required": [
+          "member",
+          "score",
+          "skillMatch",
+          "reason"
+        ],
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/MemberInfo"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          },
+          "skillMatch": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "DashboardSummary": {
+        "type": "object",
+        "required": [
+          "open",
+          "critical",
+          "needsAssignment",
+          "toVerify",
+          "overdue"
+        ],
+        "properties": {
+          "open": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "critical": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "needsAssignment": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toVerify": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Open and past the target time of their priority."
+          },
+          "averageAssignSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Null until there is something to average."
+          },
+          "averageResolveSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "onTimePercent": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Of the recent resolved reports, the share resolved in time."
+          }
+        }
+      },
+      "DayCount": {
+        "type": "object",
+        "description": "Incidents reported and resolved on one day (UTC).",
+        "required": [
+          "day",
+          "reported",
+          "resolved"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reported": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolved": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Incident": {
+        "type": "object",
+        "required": [
+          "workspaceId",
+          "reporterMemberId",
+          "title",
+          "description",
+          "rawText",
+          "priority",
+          "requiredSkills",
+          "status",
+          "duplicateCount",
+          "supportCount",
+          "photoUrls",
+          "needsManualAssignment",
+          "sweeperRetryCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workspaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reporterMemberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rawText": {
+            "type": "string"
+          },
+          "categoryKey": {
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "requiredSkills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "zoneName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "duplicateOfId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "duplicateCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supportCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "People who tapped \"Me too\" instead of reporting it again."
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Stars from 1 to 5, given by the reporter once the work is verified."
+          },
+          "triageSource": {
+            "$ref": "#/components/schemas/TriageSource"
+          },
+          "photoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assignedMemberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "needsManualAssignment": {
+            "type": "boolean",
+            "description": "Set when no responder can be assigned automatically."
+          },
+          "sweeperRetryCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Times the sweeper has retried triage or assignment."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it should be resolved, from its priority. Null before triage."
+          },
+          "overdueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the server noticed that `dueAt` had passed and told the admins."
+          }
+        }
+      },
+      "IncidentDetail": {
+        "type": "object",
+        "description": "One incident with its history, and what the caller may do with it.",
+        "required": [
+          "incident",
+          "reporterName",
+          "timeline",
+          "isAssignee",
+          "proofCount",
+          "canCancel",
+          "canAddPhoto",
+          "canAssign",
+          "canReview",
+          "canEditTriage",
+          "canUnmerge",
+          "canReopen",
+          "canRate",
+          "canComment"
+        ],
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          },
+          "reporterName": {
+            "type": "string"
+          },
+          "assigneeName": {
+            "type": "string"
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineEntry"
+            }
+          },
+          "task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Task"
+              }
+            ],
+            "description": "The current or latest task. Set only for admins and its assignee."
+          },
+          "isAssignee": {
+            "type": "boolean",
+            "description": "The caller is the assignee of `task`."
+          },
+          "originalStatus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              }
+            ],
+            "description": "Status of the report this one was merged into."
+          },
+          "proofCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Proof photos attached to the latest task that has any."
+          },
+          "resolutionNote": {
+            "type": "string"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canAddPhoto": {
+            "type": "boolean"
+          },
+          "canAssign": {
+            "type": "boolean",
+            "description": "Admin actions."
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "canEditTriage": {
+            "type": "boolean"
+          },
+          "canUnmerge": {
+            "type": "boolean"
+          },
+          "canReopen": {
+            "type": "boolean"
+          },
+          "canRate": {
+            "type": "boolean",
+            "description": "The reporter may say how well it was fixed, once it is verified."
+          },
+          "canComment": {
+            "type": "boolean",
+            "description": "Anyone who can see the incident may comment."
+          }
+        }
+      },
+      "IncidentStatus": {
+        "type": "string",
+        "enum": [
+          "reported",
+          "triaged",
+          "assigned",
+          "accepted",
+          "inProgress",
+          "resolved",
+          "verified",
+          "rejected",
+          "cancelled"
+        ]
+      },
+      "MemberInfo": {
+        "type": "object",
+        "description": "A member as other people may see them.",
+        "required": [
+          "memberId",
+          "displayName",
+          "role",
+          "availability",
+          "skills",
+          "activeTaskCount"
+        ],
+        "properties": {
+          "memberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/Availability"
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "zone": {
+            "type": "string"
+          },
+          "activeTaskCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "MemberRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "responder",
+          "reporter"
+        ]
+      },
+      "NamedCount": {
+        "type": "object",
+        "description": "A label with a count, for the analytics lists.",
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NearbyProblem": {
+        "type": "object",
+        "description": "An open report in the same zone, as shown to someone about to report. It says nothing about who reported it.",
+        "required": [
+          "incidentId",
+          "title",
+          "status",
+          "people",
+          "joined"
+        ],
+        "properties": {
+          "incidentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryKey": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Everyone who has this problem, the first reporter included."
+          },
+          "joined": {
+            "type": "boolean",
+            "description": "The caller already said \"Me too\"."
+          }
+        }
+      },
+      "Notice": {
+        "type": "object",
+        "description": "One line in a member's notification list.",
+        "required": [
+          "workspaceId",
+          "memberId",
+          "incidentId",
+          "type",
+          "title",
+          "isRead",
+          "canOpen",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workspaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The reader. Not a foreign key: checking one locks the member's row, which assignment needs free. Rows are only written from a query over members."
+          },
+          "incidentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NoticeType"
+          },
+          "title": {
+            "type": "string",
+            "description": "The report's title, copied so that the list reads one table."
+          },
+          "actorName": {
+            "type": "string",
+            "description": "Who did it. Null means the system."
+          },
+          "detail": {
+            "type": "string",
+            "description": "The comment or the reason."
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "canOpen": {
+            "type": "boolean",
+            "description": "False for people who joined someone else's report: they hear about it but may not open it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NoticeType": {
+        "type": "string",
+        "description": "What a notice tells its reader. The app has a sentence for each.",
+        "enum": [
+          "taskAssigned",
+          "taskTaken",
+          "taskTimedOut",
+          "taskCancelled",
+          "workVerified",
+          "workRejected",
+          "reportAccepted",
+          "reportFixed",
+          "reportVerified",
+          "reportReopened",
+          "reportCancelled",
+          "criticalReport",
+          "needsAssignment",
+          "toVerify",
+          "repeatProblem",
+          "overdue",
+          "comment"
+        ]
+      },
+      "Option": {
+        "type": "object",
+        "description": "A stored key and the label shown for it.",
+        "required": [
+          "key",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoUpload": {
+        "type": "object",
+        "description": "Where to upload one photo, and the name to confirm it with.",
+        "required": [
+          "path",
+          "description"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "Priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "RelayErrorCode": {
+        "type": "string",
+        "enum": [
+          "notFound",
+          "forbidden",
+          "invalidInput",
+          "rateLimited",
+          "conflict"
+        ]
+      },
+      "RelayException": {
+        "type": "object",
+        "description": "A user-facing error. The message is safe to show in the app.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/RelayErrorCode"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "RepeatProblem": {
+        "type": "object",
+        "description": "The same kind of problem, reported again and again in one zone.",
+        "required": [
+          "zoneName",
+          "categoryKey",
+          "count"
+        ],
+        "properties": {
+          "zoneName": {
+            "type": "string"
+          },
+          "categoryKey": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Task": {
+        "type": "object",
+        "required": [
+          "workspaceId",
+          "incidentId",
+          "assigneeMemberId",
+          "assignmentScore",
+          "status",
+          "assignedAt",
+          "acceptDeadline",
+          "proofPhotoUrls",
+          "attempt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workspaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "incidentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assigneeMemberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assignedByMemberId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Null means the task was assigned automatically."
+          },
+          "assignmentScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptDeadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "proofPhotoUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolutionNote": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TaskItem": {
+        "type": "object",
+        "description": "A task together with the incident it is for.",
+        "required": [
+          "task",
+          "incident"
+        ],
+        "properties": {
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          },
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          }
+        }
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "accepted",
+          "declined",
+          "timedOut",
+          "inProgress",
+          "completed",
+          "reassigned"
+        ]
+      },
+      "TimelineEntry": {
+        "type": "object",
+        "description": "A timeline event as shown to people.",
+        "required": [
+          "eventType",
+          "message",
+          "createdAt"
+        ],
+        "properties": {
+          "eventType": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "actorName": {
+            "type": "string",
+            "description": "Null means the system."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TriageSource": {
+        "type": "string",
+        "enum": [
+          "rules",
+          "manual"
+        ]
+      },
+      "WorkspaceEvent": {
+        "type": "object",
+        "description": "A hint that something changed. The database stays the source of truth.",
+        "required": [
+          "eventType",
+          "workspaceId",
+          "createdAt"
+        ],
+        "properties": {
+          "eventType": {
+            "type": "string"
+          },
+          "workspaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "incidentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "taskId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "reporterMemberId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Who reported the incident, and who the event is about."
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "incident": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Incident"
+              }
+            ],
+            "description": "The report as it is now, for those who may list it, so the app can show the change without asking again."
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "description": "New notices. Each reader is sent only their own."
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "On \"connected\": false when nothing changed since the time asked about."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkspaceHome": {
+        "type": "object",
+        "description": "A workspace and the first screen of the caller's role, in one response. Fields for other roles stay null.",
+        "required": [
+          "summary",
+          "loadedAt",
+          "unread"
+        ],
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/WorkspaceSummary"
+          },
+          "loadedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server time just before the data was read. Pass it to watchWorkspace."
+          },
+          "unread": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The caller's unread notices."
+          },
+          "incidents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Incident"
+            },
+            "description": "The newest incidents the caller may see (admins and reporters)."
+          },
+          "dashboard": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardSummary"
+              }
+            ],
+            "description": "Admins only."
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/WorkspaceMetadata"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "description": "Responders only: open tasks, own profile and the zone names."
+          },
+          "profile": {
+            "$ref": "#/components/schemas/MemberInfo"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WorkspaceMetadata": {
+        "type": "object",
+        "description": "What the pickers offer.",
+        "required": [
+          "categories",
+          "zones",
+          "skills"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            }
+          }
+        }
+      },
+      "WorkspaceSummary": {
+        "type": "object",
+        "description": "A workspace as seen by the signed-in member.",
+        "required": [
+          "workspaceId",
+          "name",
+          "templateKey",
+          "memberId",
+          "role"
+        ],
+        "properties": {
+          "workspaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "templateKey": {
+            "type": "string"
+          },
+          "memberId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "inviteCode": {
+            "type": "string",
+            "description": "Set only when the member is an admin."
+          }
+        }
+      }
+    }
+  },
+  "x-streams": [
+    {
+      "name": "/workspaceStream/watchWorkspace",
+      "description": "Changes as they happen. Admins get all of them; others only those about\ntheir own reports and tasks. The first event, \"connected\", tells the\nclient to read the current state. With `since`, the `loadedAt` of what the\nclient already has, it says whether that is needed at all.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "workspaceId"
+        ],
+        "properties": {
+          "workspaceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "event": {
+        "$ref": "#/components/schemas/WorkspaceEvent"
+      }
+    }
+  ]
+}

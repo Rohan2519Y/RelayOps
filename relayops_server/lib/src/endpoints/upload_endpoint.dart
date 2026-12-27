@@ -134,6 +134,7 @@ class UploadEndpoint extends Endpoint {
     });
   }
 
+  /// The bytes of one photo of the incident, counted from 0.
   Future<ByteData> getPhoto(
     Session session,
     int workspaceId,
@@ -210,6 +211,7 @@ class UploadEndpoint extends Endpoint {
     );
   }
 
+  /// Like [verifyUpload], for a photo showing the work is done.
   Future<void> verifyProofUpload(
     Session session,
     int workspaceId,
@@ -255,6 +257,7 @@ class UploadEndpoint extends Endpoint {
     });
   }
 
+  /// Like [getPhoto], for a photo showing the work is done.
   Future<ByteData> getProofPhoto(
     Session session,
     int workspaceId,

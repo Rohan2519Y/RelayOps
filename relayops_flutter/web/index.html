@@ -94,6 +94,20 @@
       setTimeout(function () { splash.remove(); }, 300);
     });
   </script>
+  <script>
+    // Closes a live connection that has not opened after six seconds. One that
+    // hangs would otherwise block every later try: browsers open only one at a
+    // time to the same address, and Serverpod's client gives up on it without
+    // closing it. LiveNotifier then tries again.
+    window.WebSocket = class extends WebSocket {
+      constructor(...args) {
+        super(...args);
+        const giveUp = setTimeout(() => this.close(), 6000);
+        this.addEventListener('open', () => clearTimeout(giveUp));
+        this.addEventListener('close', () => clearTimeout(giveUp));
+      }
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

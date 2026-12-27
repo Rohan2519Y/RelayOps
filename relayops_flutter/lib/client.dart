@@ -39,6 +39,11 @@ Future<void> initializeClient() async {
           await serverUrl,
           // A sleeping cloud server can take longer than the default to wake.
           connectionTimeout: const Duration(seconds: 40),
+          // The live connection normally opens within two seconds. Give up on
+          // one that hangs soon, as LiveNotifier then tries again: the default
+          // of 20 seconds would show "offline" all that time. In a browser
+          // web/index.html closes it a little earlier.
+          streamingConnectionTimeout: const Duration(seconds: 8),
           // Reads that are slow get a second try (see HedgedClient). Not in a
           // browser: there a first call also waits for a permission check, so
           // nearly every one would look slow and be sent twice.

@@ -13,6 +13,7 @@ import '../util/invite_code.dart';
 import '../util/rate_limiter.dart';
 import '../util/validators.dart';
 
+/// Workspaces: creating one, joining one and opening it.
 class WorkspaceEndpoint extends Endpoint {
   static const _createLimiter = AttemptLimiter(
     'workspace-create',
@@ -142,6 +143,7 @@ class WorkspaceEndpoint extends Endpoint {
     return _summary(workspace, member);
   }
 
+  /// The workspaces the caller belongs to.
   Future<List<WorkspaceSummary>> listMyWorkspaces(Session session) async {
     final authUserId = WorkspaceGuard.requireUser(session);
     final memberships = await WorkspaceMember.db.find(
@@ -158,6 +160,7 @@ class WorkspaceEndpoint extends Endpoint {
     return [for (final m in memberships) _summary(byId[m.workspaceId]!, m)];
   }
 
+  /// One workspace, as the caller sees it.
   Future<WorkspaceSummary> getWorkspace(
     Session session,
     int workspaceId,

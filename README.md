@@ -6,6 +6,7 @@ RelayOps is an operations coordination app built with **Flutter** and **Serverpo
 
 - Live server: https://relayops.api.serverpod.space/ (Serverpod Cloud, project `relayops`)
 - Web app: https://relayops.serverpod.space/ (the same Serverpod server serves the Flutter web build)
+- API documentation: https://relayops.serverpod.space/docs (every method, with a demo sign-in to try it; [openapi.json](https://relayops.serverpod.space/docs/openapi.json) opens in Swagger or Postman)
 - Full specification: [PROMPT.md](PROMPT.md) · Progress checklist: [workflow.md](workflow.md)
 
 ## Try it in 10 seconds
@@ -186,6 +187,17 @@ cd ../relayops_flutter && dart run tool/cluster_check.dart    # --no-redis shows
 ```
 
 App tests: `flutter test` in `relayops_flutter`. (They need `flutter_tester.exe`, which Windows Smart App Control can block.)
+
+## API documentation
+
+The page at `/docs` and its OpenAPI file are made from Serverpod's generated client and the models, without extra packages. After changing an endpoint or a model:
+
+```
+cd relayops_server
+dart run tool/openapi.dart
+```
+
+A test fails while the file is out of date or a method is missing from it.
 
 ## Deploy
 

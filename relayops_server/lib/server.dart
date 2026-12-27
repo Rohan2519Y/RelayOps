@@ -8,6 +8,7 @@ import 'src/generated/serverpod.dart';
 import 'src/seed/demo_seed.dart';
 import 'src/services/scheduler.dart';
 import 'src/services/server_cache.dart';
+import 'src/web/api_docs.dart';
 import 'src/web/browser_permission.dart';
 import 'src/web/compression.dart';
 import 'src/web/shared_page.dart';
@@ -53,6 +54,10 @@ void run(List<String> args) async {
       fallback: () => DatabaseCloudStorage('public'),
     ),
   );
+
+  // The API documentation: a page to read and try it, and the same description
+  // as a file for Swagger or Postman. See tool/openapi.dart.
+  if (pod.config.webServer != null) serveApiDocs(pod.webServer);
 
   // Serves the Flutter web build (run `serverpod run flutter_build` first).
   // Skipped when the web server is not configured or the build is missing.

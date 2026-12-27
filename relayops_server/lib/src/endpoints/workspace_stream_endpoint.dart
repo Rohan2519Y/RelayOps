@@ -4,6 +4,7 @@ import '../generated/protocol.dart';
 import '../services/event_bus.dart';
 import '../services/workspace_guard.dart';
 
+/// The live connection that keeps open screens up to date.
 class WorkspaceStreamEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;

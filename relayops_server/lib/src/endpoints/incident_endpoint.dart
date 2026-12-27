@@ -15,6 +15,7 @@ import '../services/workspace_guard.dart';
 import '../util/rate_limiter.dart';
 import '../util/validators.dart';
 
+/// Reports: filing them, finding them and following them.
 class IncidentEndpoint extends Endpoint {
   static const _createLimiter = AttemptLimiter(
     'report',
@@ -49,7 +50,9 @@ class IncidentEndpoint extends Endpoint {
     return [for (final zone in rules.zones) zone.name];
   }
 
-  /// Saves a report already sorted by the triage rules, then assigns it. The
+  /// Files a report.
+  ///
+  /// It is saved already sorted by the triage rules, then assigned. The
   /// save and the assignment commit separately, so a failed assignment never
   /// loses the report: the sweeper tries it again. Photos are attached
   /// afterwards for the same reason.
@@ -112,6 +115,8 @@ class IncidentEndpoint extends Endpoint {
     return incident;
   }
 
+  /// The incidents the caller may see.
+  ///
   /// Newest first, or oldest first with [oldestFirst]. Pass the last id
   /// received as [beforeId] for the next page. [search] keeps incidents whose
   /// title or text contains it.
@@ -188,6 +193,7 @@ class IncidentEndpoint extends Endpoint {
     return '%$escaped%';
   }
 
+  /// One incident with its history, and what the caller may do with it.
   Future<IncidentDetail> getIncident(
     Session session,
     int workspaceId,
@@ -317,7 +323,7 @@ class IncidentEndpoint extends Endpoint {
     return SupportService.nearby(session, member, zoneName);
   }
 
-  /// "Me too". Returns how many people have the problem now.
+  /// Joins a problem someone else reported: "Me too". Returns how many people have the problem now.
   Future<int> supportIncident(
     Session session,
     int workspaceId,
@@ -328,7 +334,7 @@ class IncidentEndpoint extends Endpoint {
     return SupportService.join(session, member, incidentId);
   }
 
-  /// The reporter's stars for the work, from 1 to 5. They can change them.
+  /// Rates the finished work: the reporter's stars, from 1 to 5. They can change them.
   Future<void> rateIncident(
     Session session,
     int workspaceId,
@@ -423,6 +429,8 @@ class IncidentEndpoint extends Endpoint {
     });
   }
 
+  /// Cancels a report.
+  ///
   /// Cancelling ends any open task. Reports that were merged into this one
   /// stand on their own again.
   Future<void> cancelIncident(

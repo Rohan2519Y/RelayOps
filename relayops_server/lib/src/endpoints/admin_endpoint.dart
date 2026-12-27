@@ -28,6 +28,7 @@ class AdminEndpoint extends Endpoint {
   @override
   bool get requireLogin => true;
 
+  /// The counters at the top of the admin's screen.
   Future<DashboardSummary> dashboardSummary(
     Session session,
     int workspaceId,
@@ -116,6 +117,7 @@ class AdminEndpoint extends Endpoint {
     await DemoSeed.reset(session, workspaceId);
   }
 
+  /// The categories, zones and skills to choose from.
   Future<WorkspaceMetadata> workspaceMetadata(
     Session session,
     int workspaceId,
@@ -167,6 +169,8 @@ class AdminEndpoint extends Endpoint {
     ];
   }
 
+  /// Gives the incident to a chosen responder.
+  ///
   /// Any responder, whatever their skills or availability. Replaces the
   /// current task.
   Future<void> assignManually(
@@ -261,6 +265,7 @@ class AdminEndpoint extends Endpoint {
     await AssignmentService.scheduleTimeout(session, task);
   }
 
+  /// Accepts the finished work. The reporter can rate it afterwards.
   Future<void> verifyResolution(
     Session session,
     int workspaceId,
